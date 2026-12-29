@@ -1,0 +1,13 @@
+# This replaces .gitignore when uploading, so everything private must be listed here.
+.env*
+.vercel
+.git
+.next
+node_modules
+.claude
+.husky
+.DS_Store
+*.tsbuildinfo
+/supabase
+/backup
+/*.md

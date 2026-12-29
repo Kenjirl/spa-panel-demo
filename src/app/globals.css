@@ -1,0 +1,178 @@
+@import "tailwindcss";
+@import "tw-animate-css";
+@import "shadcn/tailwind.css";
+
+@custom-variant dark (&:is(.dark *));
+
+@theme inline {
+  --radius-sm: calc(var(--radius) - 4px);
+  --radius-md: calc(var(--radius) - 2px);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) + 4px);
+  --radius-2xl: calc(var(--radius) + 8px);
+  --radius-3xl: calc(var(--radius) + 12px);
+  --radius-4xl: calc(var(--radius) + 16px);
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+  --color-chart-1: var(--chart-1);
+  --color-chart-2: var(--chart-2);
+  --color-chart-3: var(--chart-3);
+  --color-chart-4: var(--chart-4);
+  --color-chart-5: var(--chart-5);
+  --color-sidebar: var(--sidebar);
+  --color-sidebar-foreground: var(--sidebar-foreground);
+  --color-sidebar-primary: var(--sidebar-primary);
+  --color-sidebar-primary-foreground: var(--sidebar-primary-foreground);
+  --color-sidebar-accent: var(--sidebar-accent);
+  --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
+  --color-sidebar-border: var(--sidebar-border);
+  --color-sidebar-ring: var(--sidebar-ring);
+  --font-heading: var(--font-figtree), system-ui, sans-serif;
+  --font-sans: var(--font-figtree), system-ui, sans-serif;
+}
+
+:root {
+  --radius: 0.5rem;
+  --background: #f7f9fb;
+  --foreground: #1d242b;
+  --card: #ffffff;
+  --card-foreground: #1d242b;
+  --popover: #ffffff;
+  --popover-foreground: #1d242b;
+  --primary: #235a86;
+  --primary-foreground: #ffffff;
+  --secondary: #e9eef3;
+  --secondary-foreground: #1d242b;
+  --muted: #e9eef3;
+  --muted-foreground: #55626f;
+  --accent: #deeaf4;
+  --accent-foreground: #1d242b;
+  --destructive: #b3261e;
+  --border: #d3dce5;
+  --input: #788795;
+  --ring: #235a86;
+  --chart-1: #235a86;
+  --chart-2: #4f86b3;
+  --chart-3: #86b3d8;
+  --chart-4: #55626f;
+  --chart-5: #1d242b;
+  --sidebar: #eef3f8;
+  --sidebar-foreground: #1d242b;
+  --sidebar-primary: #235a86;
+  --sidebar-primary-foreground: #ffffff;
+  --sidebar-accent: #d5e3f0;
+  --sidebar-accent-foreground: #1d242b;
+  --sidebar-border: #d3dce5;
+  --sidebar-ring: #235a86;
+}
+
+.dark {
+  --background: #15191e;
+  --foreground: #e8edf2;
+  --card: #1d2329;
+  --card-foreground: #e8edf2;
+  --popover: #1d2329;
+  --popover-foreground: #e8edf2;
+  --primary: #8cbde6;
+  --primary-foreground: #10202e;
+  --secondary: #283039;
+  --secondary-foreground: #e8edf2;
+  --muted: #283039;
+  --muted-foreground: #a5b1bd;
+  --accent: #25364a;
+  --accent-foreground: #e8edf2;
+  --destructive: #f2938c;
+  --border: #333d47;
+  --input: #75828f;
+  --ring: #8cbde6;
+  --chart-1: #8cbde6;
+  --chart-2: #4f86b3;
+  --chart-3: #c2dcf2;
+  --chart-4: #a5b1bd;
+  --chart-5: #e8edf2;
+  --sidebar: #1a1f25;
+  --sidebar-foreground: #e8edf2;
+  --sidebar-primary: #8cbde6;
+  --sidebar-primary-foreground: #10202e;
+  --sidebar-accent: #25364a;
+  --sidebar-accent-foreground: #e8edf2;
+  --sidebar-border: #333d47;
+  --sidebar-ring: #8cbde6;
+}
+
+@layer base {
+  * {
+    @apply border-border outline-ring/50;
+  }
+
+  html {
+    @apply font-sans;
+  }
+
+  body {
+    @apply bg-background text-foreground;
+  }
+
+  a[href],
+  button,
+  select,
+  summary,
+  label[for],
+  input[type="checkbox"],
+  [role="button"] {
+    cursor: pointer;
+  }
+
+  :disabled {
+    cursor: not-allowed;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    *,
+    ::before,
+    ::after {
+      animation-duration: 0.01ms !important;
+      transition-duration: 0.01ms !important;
+    }
+  }
+}
+
+/* Unlayered so it wins over the small desktop sizes in components/ui: a thumb needs 44px. */
+@media (max-width: 767px) {
+  :is(a, button)[data-variant],
+  [data-slot="input"],
+  [data-slot="native-select"],
+  [data-slot="sidebar-trigger"],
+  [data-slot="sidebar-menu-button"],
+  [data-slot="tabs-list"] {
+    min-height: 2.75rem;
+  }
+
+  :is(a, button)[data-variant] {
+    min-width: 2.75rem;
+  }
+
+  [data-slot="native-select"] {
+    font-size: 1rem;
+  }
+}
+
+.disable-transitions * {
+  transition: none !important;
+}
