@@ -60,7 +60,8 @@ export const useSpaData = () => useSyncExternalStore(subscribe, loadSpa, () => n
 
 export type PublicTreatment = Pick<Treatment, "name" | "price" | "duration_minutes">;
 
-export const publicTreatments = (data: SpaData): PublicTreatment[] => data.treatments.filter(({ active }) => active);
+export const publicTreatments = (data: SpaData): PublicTreatment[] =>
+  data.treatments.filter(({ active, deleted_at }) => active && !deleted_at);
 
 export interface PublicSchedule {
   today: string;

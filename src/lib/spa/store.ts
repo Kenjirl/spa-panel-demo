@@ -9,6 +9,8 @@ import { nowIn } from "./dates";
 import { buildVisit, type VisitInput } from "./rules";
 import type { Customer, Resource, Settings, SpaData, Treatment, Visit, VisitStatus } from "./types";
 
+export type Deletable = "customers" | "treatments";
+
 interface SpaState extends SpaData {
   /** Counts saves, so a refresh that started before one is not shown over it. */
   writes: number;
@@ -17,6 +19,7 @@ interface SpaState extends SpaData {
   setVisitStatus: (id: string, status: VisitStatus) => Promise<Visit>;
   saveTreatment: (treatment: Omit<Treatment, "id">, id?: string) => Promise<Treatment>;
   saveResource: (kind: "therapists" | "rooms", resource: Omit<Resource, "id">, id?: string) => Promise<Resource>;
+  setDeleted: (kind: Deletable, id: string, deleted: boolean) => Promise<void>;
   saveSettings: (settings: Settings) => Promise<void>;
 }
 
@@ -77,6 +80,9 @@ export const useSpa = create<SpaState>()((set, get) => {
     saveCustomer: async (customer, id) => keep("customers", await saved(actions.saveCustomer(customer, id))),
     saveTreatment: async (treatment, id) => keep("treatments", await saved(actions.saveTreatment(treatment, id))),
     saveResource: async (kind, resource, id) => keep(kind, await saved(actions.saveResource(kind, resource, id))),
+    setDeleted: async (kind, id, deleted) => {
+      keep(kind, await saved<Customer | Treatment>(actions.setDeleted(kind, id, deleted)));
+    },
     saveSettings: async (settings) => {
       await saved(actions.saveSettings(settings));
       set((state) => ({ settings, writes: state.writes + 1 }));

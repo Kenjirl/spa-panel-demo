@@ -33,6 +33,10 @@ export const saveCustomer = (customer: Omit<Customer, "id">, id?: string) => sav
 export const saveTreatment = (treatment: Omit<Treatment, "id">, id?: string) =>
   save<Treatment>("treatments", treatment, id);
 
+/** Only hides the record, because visits point to it. */
+export const setDeleted = (kind: "customers" | "treatments", id: string, deleted: boolean) =>
+  save<Customer | Treatment>(kind, { deleted_at: deleted ? new Date().toISOString() : null }, id);
+
 export const saveResource = (kind: "therapists" | "rooms", resource: Omit<Resource, "id">, id?: string) =>
   save<Resource>(kind, resource, id);
 

@@ -1,4 +1,4 @@
-import { loadSpa, publicBooking, publicSchedule, resetSpa, storeSpa } from "./data.ts";
+import { loadSpa, publicBooking, publicSchedule, publicTreatments, resetSpa, storeSpa } from "./data.ts";
 import { createSampleData } from "./sample-data.ts";
 import assert from "node:assert/strict";
 import { test } from "node:test";
@@ -21,6 +21,12 @@ test("the public schedule shows passed, free and full times", () => {
 test("days outside the next 30 fall back to today", () => {
   for (const day of ["2026-12-27", "2027-01-28"]) assert.equal(publicSchedule(data, day, `${TODAY}T10:00`).day, TODAY);
   assert.equal(publicSchedule(data, "2027-01-27", `${TODAY}T10:00`).day, "2027-01-27");
+});
+
+test("a deleted treatment leaves the public price list", () => {
+  const [first, ...rest] = data.treatments;
+  const treatments = [{ ...first, deleted_at: "2026-12-28" }, ...rest];
+  assert.equal(publicTreatments({ ...data, treatments }).length, publicTreatments(data).length - 1);
 });
 
 test("booking is only offered while it is switched on", () => {

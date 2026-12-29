@@ -82,11 +82,12 @@ export interface FollowUp {
   bookedFor: string | null;
 }
 
-/** One row per customer, most urgent first, Sudah Booking at the bottom. */
+/** One row per customer who is not deleted, most urgent first, Sudah Booking at the bottom. */
 export function followUps(customers: Customer[], visits: Visit[], today: string): FollowUp[] {
   const byCustomer = Map.groupBy(visits, (visit) => visit.customer_id);
 
   const rows = customers.flatMap((customer): FollowUp[] => {
+    if (customer.deleted_at) return [];
     const own = byCustomer.get(customer.id) ?? [];
     const attended = own.filter((visit) => visit.status === "hadir");
     const lastDay = attended.map((visit) => dateOf(visit.starts_at)).reduce((a, b) => (a > b ? a : b), "");

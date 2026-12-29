@@ -9,10 +9,12 @@ import { dateOf, formatDate } from "@/lib/spa/dates";
 import { useSpa } from "@/lib/spa/store";
 
 import { CustomerDialog } from "../../_components/customer-dialog";
+import { DeletedList } from "../../_components/delete-button";
 import { PageHeader } from "../../_components/page-header";
 
 export function PelangganList() {
-  const { customers, visits } = useSpa();
+  const { customers: everyone, visits } = useSpa();
+  const customers = everyone.filter((customer) => !customer.deleted_at);
   const [search, setSearch] = useState("");
   const needle = search.trim().toLowerCase();
 
@@ -66,6 +68,7 @@ export function PelangganList() {
           </li>
         ))}
       </ul>
+      <DeletedList kind="customers" />
     </>
   );
 }

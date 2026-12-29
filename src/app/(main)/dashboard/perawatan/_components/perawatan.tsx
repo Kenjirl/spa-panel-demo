@@ -12,11 +12,12 @@ import { useSpa } from "@/lib/spa/store";
 import type { Treatment } from "@/lib/spa/types";
 import { formatRupiah } from "@/lib/utils";
 
+import { DeleteButton, DeletedList } from "../../_components/delete-button";
 import { FormDialog } from "../../_components/form-dialog";
 import { PageHeader } from "../../_components/page-header";
 
 export function Perawatan() {
-  const treatments = useSpa((state) => state.treatments);
+  const treatments = useSpa((state) => state.treatments).filter((treatment) => !treatment.deleted_at);
   const [editing, setEditing] = useState<Treatment | "new" | null>(null);
   const sorted = treatments.toSorted((a, b) => Number(b.active) - Number(a.active));
 
@@ -32,8 +33,8 @@ export function Perawatan() {
       )}
       <ul className="grid gap-x-12 md:grid-cols-2">
         {sorted.map((treatment) => (
-          <li key={treatment.id} className="flex items-center gap-4 border-b py-4">
-            <div className={cn("min-w-0 flex-1", !treatment.active && "text-muted-foreground")}>
+          <li key={treatment.id} className="flex flex-wrap items-center gap-x-4 gap-y-2 border-b py-4">
+            <div className={cn("min-w-48 flex-1", !treatment.active && "text-muted-foreground")}>
               <h2 className="font-heading text-xl">{treatment.name}</h2>
               <p className="text-muted-foreground text-sm">
                 {treatment.duration_minutes} menit
@@ -44,12 +45,21 @@ export function Perawatan() {
               </p>
             </div>
             <p className="tabular-nums">{formatRupiah(treatment.price)}</p>
-            <Button variant="outline" onClick={() => setEditing(treatment)} aria-label={`Ubah ${treatment.name}`}>
-              Ubah
-            </Button>
+            <div className="ml-auto flex gap-2">
+              <Button
+                variant="outline"
+                size="lg"
+                onClick={() => setEditing(treatment)}
+                aria-label={`Ubah ${treatment.name}`}
+              >
+                Ubah
+              </Button>
+              <DeleteButton kind="treatments" item={treatment} />
+            </div>
           </li>
         ))}
       </ul>
+      <DeletedList kind="treatments" />
       {editing && (
         <TreatmentForm treatment={editing === "new" ? undefined : editing} onClose={() => setEditing(null)} />
       )}
