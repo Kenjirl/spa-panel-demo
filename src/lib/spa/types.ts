@@ -6,6 +6,8 @@ export interface Customer {
   phone: string;
   birthday: string | null;
   notes: string;
+  /** Set when deleted. The record stays, because visits point to it. */
+  deleted_at?: string | null;
 }
 
 export interface Treatment {
@@ -15,6 +17,8 @@ export interface Treatment {
   duration_minutes: number;
   revisit_days: number | null;
   active: boolean;
+  /** Set when deleted. The record stays, because visits point to it. */
+  deleted_at?: string | null;
 }
 
 /** A therapist or a room. */

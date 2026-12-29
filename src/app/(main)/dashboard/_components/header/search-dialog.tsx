@@ -22,7 +22,7 @@ import { sidebarItems } from "@/navigation/sidebar/sidebar-items";
 export function SearchDialog() {
   const [open, setOpen] = useState(false);
   const router = useRouter();
-  const customers = useSpa((state) => state.customers);
+  const customers = useSpa((state) => state.customers).filter((customer) => !customer.deleted_at);
 
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {

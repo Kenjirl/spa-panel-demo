@@ -42,6 +42,13 @@ test("follow-up list matches the sample data", () => {
   );
 });
 
+test("a deleted customer is not followed up", () => {
+  const customers = data.customers.map((c) => (c.name === "Hendra Gunawan" ? { ...c, deleted_at: "2026-12-28" } : c));
+  const names = followUps(customers, data.visits, TODAY).map((row) => row.customer.name);
+  assert.equal(names.length, 11);
+  assert.ok(!names.includes("Hendra Gunawan"));
+});
+
 test("several treatments on the last day: the earliest next visit counts", () => {
   const facialVisit = buildVisit("a", input({ status: "hadir", starts_at: "2026-12-20T10:00" }), facial);
   const massage = data.treatments[1];

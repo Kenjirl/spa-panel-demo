@@ -109,6 +109,29 @@ test("staff can work, but cannot delete, fake who made a visit, or add staff", a
   );
 });
 
+test("a deleted treatment leaves the public price list, keeps its visits, and can come back", async () => {
+  const staff = await signedIn("owner@contoh.test");
+  const { data: visit } = await staff.from("visits").select("treatment_id, treatments(name)").limit(1).single();
+  assert.ok(visit);
+  const seen = async () => (await visitor().rpc("public_treatments")).data.length;
+  const set = async (deleted_at: string | null) =>
+    (await staff.from("treatments").update({ deleted_at }).eq("id", visit.treatment_id)).error;
+  const before = await seen();
+  try {
+    assert.equal(await set(new Date().toISOString()), null);
+    assert.equal(await seen(), before - 1);
+    const { data: same } = await staff
+      .from("visits")
+      .select("treatment_id, treatments(name)")
+      .eq("treatment_id", visit.treatment_id)
+      .limit(1)
+      .single();
+    assert.deepEqual(same, visit);
+  } finally {
+    assert.equal(await set(null), null);
+  }
+});
+
 test("the WhatsApp number is public only while booking is on, and needs a real number", async () => {
   const staff = await signedIn("owner@contoh.test");
   const columns = "booking_enabled, booking_phone, booking_message";

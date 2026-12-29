@@ -62,6 +62,15 @@ test("dates and times are the numbers Excel uses, and typed formulas stay text",
   assert.deepEqual([row[0], row[1], row[3]], [" =1+1", "+62 812-0000", " +HYPERLINK(1)"]);
 });
 
+test("deleted records leave the readable lists, but stay on old visits and in the Data sheet", () => {
+  const remove = <T extends object>([first, ...rest]: T[]) => [{ ...first, deleted_at: "2026-12-28" }, ...rest];
+  const after = build({ ...data, customers: remove(data.customers), treatments: remove(data.treatments) });
+  for (const title of ["Pelanggan", "Perawatan"]) assert.equal(rowsOf(title, after).length, rowsOf(title).length - 1);
+  assert.ok(!rowsOf("Tindak Lanjut", after).some(([name]) => name === data.customers[0].name));
+  assert.deepEqual(rowsOf("Kunjungan", after), rowsOf("Kunjungan"));
+  assert.equal(rowsOf("Data", after).length, rowsOf("Data").length);
+});
+
 test("the Data sheet holds every record, and a missing row is noticed", () => {
   const rows = rowsOf("Data") as [string, string][];
   for (const table of TABLES) {

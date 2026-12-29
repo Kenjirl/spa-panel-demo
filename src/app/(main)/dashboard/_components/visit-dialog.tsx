@@ -30,9 +30,11 @@ function VisitForm() {
   const { customers, treatments, therapists, rooms, visits, settings, saveVisit, saveCustomer } = useSpa();
   const today = dateOf(useNow());
 
-  // Inactive items stay selectable only on the visit that already uses them.
-  const choices = <T extends { id: string; active: boolean }>(items: T[], current?: string | null) =>
-    items.filter((item) => item.active || item.id === current);
+  // Inactive and deleted items stay selectable only on the visit that already uses them.
+  const choices = <T extends { id: string; active: boolean; deleted_at?: string | null }>(
+    items: T[],
+    current?: string | null,
+  ) => items.filter((item) => (item.active && !item.deleted_at) || item.id === current);
   const treatmentChoices = choices(treatments, visit?.treatment_id);
   const therapistChoices = choices(therapists, visit?.therapist_id);
   const roomChoices = choices(rooms, visit?.room_id);
@@ -117,6 +119,7 @@ function VisitForm() {
             <NativeSelectOption value="">Pilih pelanggan</NativeSelectOption>
             <NativeSelectOption value={NEW_CUSTOMER}>+ Pelanggan baru</NativeSelectOption>
             {customers
+              .filter((item) => !item.deleted_at || item.id === visit?.customer_id)
               .toSorted((a, b) => a.name.localeCompare(b.name, "id"))
               .map(({ id, name, phone }) => (
                 <NativeSelectOption key={id} value={id}>

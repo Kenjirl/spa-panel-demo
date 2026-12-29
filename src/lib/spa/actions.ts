@@ -29,6 +29,14 @@ export async function saveTreatment(treatment: Omit<Treatment, "id">, id?: strin
   return save<Treatment>("treatments", { name, price, duration_minutes, revisit_days, active }, TREATMENT_COLUMNS, id);
 }
 
+/** Only hides the record. Nothing in the panel can really delete one. */
+export async function setDeleted(kind: "customers" | "treatments", id: string, deleted: boolean) {
+  const values = { deleted_at: deleted ? new Date().toISOString() : null };
+  return kind === "treatments"
+    ? save<Treatment>("treatments", values, TREATMENT_COLUMNS, String(id))
+    : save<Customer>("customers", values, CUSTOMER_COLUMNS, String(id));
+}
+
 export async function saveResource(kind: "therapists" | "rooms", { name, active }: Omit<Resource, "id">, id?: string) {
   return save<Resource>(kind === "rooms" ? "rooms" : "therapists", { name, active }, RESOURCE_COLUMNS, id);
 }

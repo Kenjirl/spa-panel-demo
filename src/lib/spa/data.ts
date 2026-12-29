@@ -8,8 +8,8 @@ import type { Customer, Resource, Settings, SpaData, Treatment, Visit } from "./
 
 export const VISIT_COLUMNS =
   "id, customer_id, treatment_id, therapist_id, room_id, starts_at, ends_at, status, price, next_visit_date, notes";
-export const CUSTOMER_COLUMNS = "id, name, phone, birthday, notes";
-export const TREATMENT_COLUMNS = "id, name, price, duration_minutes, revisit_days, active";
+export const CUSTOMER_COLUMNS = "id, name, phone, birthday, notes, deleted_at";
+export const TREATMENT_COLUMNS = "id, name, price, duration_minutes, revisit_days, active, deleted_at";
 export const RESOURCE_COLUMNS = "id, name, active";
 const SETTINGS_COLUMNS =
   "spa_name, opening_time, closing_time, time_zone, whatsapp_message, booking_enabled, booking_phone, booking_message";

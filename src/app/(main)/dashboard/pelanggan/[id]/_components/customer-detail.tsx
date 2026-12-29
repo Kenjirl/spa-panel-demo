@@ -1,8 +1,10 @@
 "use client";
 
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 
 import { CustomerDialog } from "@/app/(main)/dashboard/_components/customer-dialog";
+import { DeleteButton, RestoreButton } from "@/app/(main)/dashboard/_components/delete-button";
 import { NewVisitButton } from "@/app/(main)/dashboard/_components/new-visit-button";
 import { PageHeader } from "@/app/(main)/dashboard/_components/page-header";
 import { VisitList } from "@/app/(main)/dashboard/_components/visit-list";
@@ -12,6 +14,7 @@ import { followUps, warningsByVisit } from "@/lib/spa/rules";
 import { useNow, useSpa } from "@/lib/spa/store";
 
 export function CustomerDetail({ id }: { id: string }) {
+  const router = useRouter();
   const { customers, visits, settings } = useSpa();
   const today = dateOf(useNow());
   const customer = customers.find((item) => item.id === id);
@@ -42,9 +45,19 @@ export function CustomerDetail({ id }: { id: string }) {
   return (
     <>
       <PageHeader title={customer.name}>
-        <CustomerDialog customer={customer} />
-        <NewVisitButton draft={{ customer_id: customer.id }} />
+        {customer.deleted_at ? (
+          <RestoreButton kind="customers" item={customer} />
+        ) : (
+          <>
+            <DeleteButton kind="customers" item={customer} onDeleted={() => router.push("/dashboard/pelanggan")} />
+            <CustomerDialog customer={customer} />
+            <NewVisitButton draft={{ customer_id: customer.id }} />
+          </>
+        )}
       </PageHeader>
+      {customer.deleted_at && (
+        <p className="text-muted-foreground mb-6">Pelanggan ini sudah dihapus. Riwayat kunjungannya tetap tersimpan.</p>
+      )}
 
       {customer.notes && (
         <p className="bg-accent mb-6 rounded-md p-4 md:text-lg">

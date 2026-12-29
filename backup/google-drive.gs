@@ -127,7 +127,9 @@ function buatLembar(data, now) {
   const visits = [...data.visits].sort((a, b) => a.starts_at.localeCompare(b.starts_at));
   const settings = data.settings[0];
 
-  const people = data.customers.map((customer) => {
+  // Deleted ones only stay in "Kunjungan" and in the "Data" sheet.
+  const ada = (item) => !item.deleted_at;
+  const people = data.customers.filter(ada).map((customer) => {
     const own = visits.filter((visit) => visit.customer_id === customer.id);
     const attended = own.filter((visit) => visit.status === "hadir");
     const lastDay = attended.length ? attended[attended.length - 1].starts_at.slice(0, 10) : "";
@@ -226,13 +228,15 @@ function buatLembar(data, now) {
         ["Kunjungan berikutnya (hari)", NUMBER],
         ["Status", TEXT],
       ],
-      data.treatments.map((item) => [
-        teks(item.name),
-        item.price,
-        item.duration_minutes,
-        item.revisit_days === null ? "" : item.revisit_days,
-        aktif(item),
-      ]),
+      data.treatments
+        .filter(ada)
+        .map((item) => [
+          teks(item.name),
+          item.price,
+          item.duration_minutes,
+          item.revisit_days === null ? "" : item.revisit_days,
+          aktif(item),
+        ]),
     ),
     lembar(
       "Tindak Lanjut",
