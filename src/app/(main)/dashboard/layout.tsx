@@ -1,8 +1,11 @@
 import type { CSSProperties, ReactNode } from "react";
 
+import type { Metadata } from "next";
+
 import { DemoNotice } from "@/components/demo-notice";
 import { ThemeSwitcher } from "@/components/theme-switcher";
 import { SidebarInset, SidebarProvider, SidebarTrigger } from "@/components/ui/sidebar";
+import { INSTALLABLE } from "@/config/app-config";
 
 import { DataGate } from "./_components/data-gate";
 import { SearchDialog } from "./_components/header/search-dialog";
@@ -10,6 +13,8 @@ import { SignOutButton } from "./_components/header/sign-out-button";
 import { AppSidebar } from "./_components/sidebar/app-sidebar";
 import { BottomNav } from "./_components/sidebar/bottom-nav";
 import { VisitDialog } from "./_components/visit-dialog";
+
+export const metadata: Metadata = INSTALLABLE;
 
 export default function Layout({ children }: Readonly<{ children: ReactNode }>) {
   return (

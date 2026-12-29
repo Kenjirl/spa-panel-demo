@@ -4,10 +4,11 @@ import type { Metadata } from "next";
 
 import { Brand } from "@/components/brand";
 import { DemoNotice } from "@/components/demo-notice";
+import { INSTALLABLE } from "@/config/app-config";
 
 import { SignInForm } from "./_components/sign-in-form";
 
-export const metadata: Metadata = { title: "Masuk" };
+export const metadata: Metadata = { title: "Masuk", ...INSTALLABLE };
 
 export default function Page() {
   return (
