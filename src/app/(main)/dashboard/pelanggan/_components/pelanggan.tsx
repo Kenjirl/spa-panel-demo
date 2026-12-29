@@ -11,6 +11,7 @@ import { useSpa } from "@/lib/spa/store";
 import { CustomerDialog } from "../../_components/customer-dialog";
 import { DeletedList } from "../../_components/delete-button";
 import { PageHeader } from "../../_components/page-header";
+import { Pager, usePages } from "../../_components/pager";
 
 export function PelangganList() {
   const { customers: everyone, visits } = useSpa();
@@ -30,6 +31,7 @@ export function PelangganList() {
       const last = own.map((visit) => dateOf(visit.starts_at)).reduce((a, b) => (a > b ? a : b), "");
       return { customer, count: own.length, last };
     });
+  const { shown, pager } = usePages(rows, needle);
 
   return (
     <>
@@ -52,7 +54,7 @@ export function PelangganList() {
         </p>
       )}
       <ul className="divide-y border-y empty:hidden">
-        {rows.map(({ customer, count, last }) => (
+        {shown.map(({ customer, count, last }) => (
           <li key={customer.id}>
             <Link
               href={`/dashboard/pelanggan/detail?id=${encodeURIComponent(customer.id)}`}
@@ -68,6 +70,7 @@ export function PelangganList() {
           </li>
         ))}
       </ul>
+      <Pager {...pager} />
       <DeletedList kind="customers" />
     </>
   );
