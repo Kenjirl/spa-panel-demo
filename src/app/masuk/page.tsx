@@ -4,11 +4,12 @@ import { redirect } from "next/navigation";
 import type { Metadata } from "next";
 
 import { Brand } from "@/components/brand";
+import { INSTALLABLE } from "@/config/app-config";
 import { staffClient } from "@/lib/spa/data";
 
 import { SignInForm } from "./_components/sign-in-form";
 
-export const metadata: Metadata = { title: "Masuk" };
+export const metadata: Metadata = { title: "Masuk", ...INSTALLABLE };
 
 export default async function Page() {
   if (await staffClient().catch(() => null)) redirect("/dashboard/beranda");

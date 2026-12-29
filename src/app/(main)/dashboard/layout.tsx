@@ -3,9 +3,12 @@ import type { CSSProperties, ReactNode } from "react";
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 
+import type { Metadata } from "next";
+
 import { ThemeSwitcher } from "@/components/theme-switcher";
 import { Button } from "@/components/ui/button";
 import { SidebarInset, SidebarProvider, SidebarTrigger } from "@/components/ui/sidebar";
+import { INSTALLABLE } from "@/config/app-config";
 import { signOut } from "@/lib/auth-actions";
 import { loadSpa, staffClient } from "@/lib/spa/data";
 
@@ -14,6 +17,8 @@ import { SearchDialog } from "./_components/header/search-dialog";
 import { AppSidebar } from "./_components/sidebar/app-sidebar";
 import { BottomNav } from "./_components/sidebar/bottom-nav";
 import { VisitDialog } from "./_components/visit-dialog";
+
+export const metadata: Metadata = INSTALLABLE;
 
 /** The spa's data, or null when the database does not answer. Sends anyone who is not staff to the login page. */
 async function loadForStaff() {

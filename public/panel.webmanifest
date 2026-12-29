@@ -1,0 +1,19 @@
+{
+  "name": "Spa Panel",
+  "short_name": "Spa Panel",
+  "description": "Panel pelanggan, kunjungan dan jadwal untuk spa",
+  "lang": "id",
+  "start_url": "dashboard/beranda",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#15191e",
+  "theme_color": "#15191e",
+  "icons": [
+    { "src": "app-icon.png", "sizes": "512x512", "type": "image/png" },
+    { "src": "app-icon-maskable.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ],
+  "shortcuts": [
+    { "name": "Jadwal", "url": "dashboard/jadwal" },
+    { "name": "Tindak Lanjut", "url": "dashboard/tindak-lanjut" }
+  ]
+}

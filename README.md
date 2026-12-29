@@ -111,9 +111,20 @@ To use your own name and look, change:
 
 - `src/config/app-config.ts`: the name shown on every page
 - `src/components/brand.tsx` and `src/app/icon.svg`: the logo and the icon
+- `public/panel.webmanifest`, `public/app-icon.png`, `public/app-icon-maskable.png` and `src/app/apple-icon.png`: the name and icons of the installed app
 - `src/app/globals.css`: the colours
 
-### 6. Set up backups before adding real customers
+### 6. Install it like an app
+
+Open the sign-in page on your phone or computer:
+
+- **iPhone or iPad (Safari):** Share, then **Add to Home Screen**.
+- **Android (Chrome):** the menu, then **Install app** or **Add to Home screen**.
+- **Computer (Chrome):** the install icon in the address bar.
+
+It opens in its own window and still needs internet.
+
+### 7. Set up backups before adding real customers
 
 Follow [`backup/README.md`](backup/README.md). It saves an Excel file to your Google Drive every day, and explains how to restore one.
 
