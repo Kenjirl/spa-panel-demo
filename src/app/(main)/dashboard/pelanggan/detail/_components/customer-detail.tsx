@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { useSearchParams } from "next/navigation";
 
 import { CustomerDialog } from "@/app/(main)/dashboard/_components/customer-dialog";
 import { NewVisitButton } from "@/app/(main)/dashboard/_components/new-visit-button";
@@ -11,7 +12,8 @@ import { dateOf, formatDate } from "@/lib/spa/dates";
 import { followUps, warningsByVisit } from "@/lib/spa/rules";
 import { useNow, useSpa } from "@/lib/spa/store";
 
-export function CustomerDetail({ id }: { id: string }) {
+export function CustomerDetail() {
+  const id = useSearchParams().get("id");
   const { customers, visits, settings } = useSpa();
   const today = dateOf(useNow());
   const customer = customers.find((item) => item.id === id);

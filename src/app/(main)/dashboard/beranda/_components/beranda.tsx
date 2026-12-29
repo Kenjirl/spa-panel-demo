@@ -106,7 +106,7 @@ export function Beranda() {
                 <li key={row.customer.id} className="flex items-center justify-between gap-3 py-3">
                   <div className="min-w-0">
                     <Link
-                      href={`/dashboard/pelanggan/${encodeURIComponent(row.customer.id)}`}
+                      href={`/dashboard/pelanggan/detail?id=${encodeURIComponent(row.customer.id)}`}
                       className="font-semibold hover:underline"
                     >
                       {row.customer.name}

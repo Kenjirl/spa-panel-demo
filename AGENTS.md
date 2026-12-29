@@ -6,9 +6,8 @@ Spa Panel is an admin panel for a small spa: customers, visits, treatments, foll
 
 - `DESIGN.md`: the theme. Read it before any UI work.
 - `src/lib/spa/rules.ts`: the business rules, tested by `npm test`.
-- `src/lib/spa/data.ts`: the only place that reads the database, server only. `actions.ts` next to it is the only place that writes. `store.ts` is what the screens use.
-- `supabase/migrations/`: tables and access rules. After any change, run `npm run test:access` against the local database (`npm run db:start`).
-- `src/app/(public)/` is open to everyone. It may only use the `loadPublic...` functions.
+- This is the `demo` branch: a static site for GitHub Pages, without a server or database. `src/lib/spa/data.ts` reads the visitor's `localStorage`, `actions.ts` writes it, `store.ts` is what the screens use. Never add server code or real data.
+- `supabase/` and `backup/` belong to `main` and are not used here.
 
 This repository uses the shadcn `radix-nova` style. The shadcn CLI reports `base: "radix"`, which refers to Radix UI. Always inspect the local components in `src/components/ui/` because individual wrappers may use different primitives.
 

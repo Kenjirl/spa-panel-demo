@@ -53,7 +53,7 @@ export function PelangganList() {
         {rows.map(({ customer, count, last }) => (
           <li key={customer.id}>
             <Link
-              href={`/dashboard/pelanggan/${encodeURIComponent(customer.id)}`}
+              href={`/dashboard/pelanggan/detail?id=${encodeURIComponent(customer.id)}`}
               className="hover:bg-muted focus-visible:outline-ring active:bg-accent grid gap-x-6 gap-y-1 py-3 focus-visible:outline-2 md:grid-cols-[1.2fr_1fr_1.5fr_1fr] md:items-center md:px-3"
             >
               <span className="font-semibold">{customer.name}</span>

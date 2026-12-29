@@ -1,18 +1,19 @@
 "use client";
 
-import { createContext, type ReactNode, useContext, useId, useRef, useState } from "react";
+import { createContext, type ReactNode, useContext, useId, useState } from "react";
 
 import { cn } from "cn";
 import { MessageCircle, X } from "lucide-react";
+import { toast } from "sonner";
 
 import { Button } from "@/components/ui/button";
 import { Field, FieldDescription, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { NativeSelect, NativeSelectOption } from "@/components/ui/native-select";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
-import type { PublicBooking, PublicSchedule, PublicTreatment } from "@/lib/spa/data";
+import { loadSpa, type PublicBooking, type PublicSchedule, type PublicTreatment, publicSchedule } from "@/lib/spa/data";
 import { dateOf, formatDate, minutesOfDay, nowIn, toTime } from "@/lib/spa/dates";
-import { fillMessage, isFree, whatsappNumber } from "@/lib/spa/rules";
+import { fillMessage, isFree } from "@/lib/spa/rules";
 import { formatRupiah } from "@/lib/utils";
 
 type OpenBooking = (day: string, time: string) => void;
@@ -37,29 +38,22 @@ export function Booking({ booking, treatments, children }: BookingProps) {
   /** The spa's own time, read again on every change. */
   const [now, setNow] = useState("");
   const [schedule, setSchedule] = useState<PublicSchedule | null>(null);
-  const latest = useRef("");
 
   const readClock = () => {
     const current = nowIn(booking.time_zone);
     setNow(current);
     return current;
   };
-  const chooseDay = async (date: string) => {
+  const chooseDay = (date: string) => {
     setDay(date);
     setSchedule(null);
-    latest.current = date;
     if (!date || date < dateOf(readClock())) return;
-    // Only used for the hint below, so visitors can still send their message when this fails.
-    const result = await fetch(`/jadwal/waktu?tanggal=${date}`)
-      .then((response) => (response.ok ? (response.json() as Promise<PublicSchedule>) : null))
-      .catch(() => null);
-    // A slow answer for an earlier choice must not replace the current one.
-    if (latest.current === date) setSchedule(result);
+    setSchedule(publicSchedule(loadSpa(), date));
   };
   const openAt: OpenBooking = (date, at) => {
     setTime(at);
     setOpen(true);
-    void chooseDay(date);
+    chooseDay(date);
   };
 
   const treatment = treatments.find((item) => item.name === name);
@@ -97,7 +91,7 @@ export function Booking({ booking, treatments, children }: BookingProps) {
         open={open}
         onOpenChange={(next) => {
           setOpen(next);
-          if (next) void chooseDay(day || dateOf(nowIn(booking.time_zone)));
+          if (next) chooseDay(day || dateOf(nowIn(booking.time_zone)));
         }}
       >
         <PopoverTrigger asChild>
@@ -183,18 +177,8 @@ export function Booking({ booking, treatments, children }: BookingProps) {
           </div>
           {message && <p className="bg-muted rounded-md p-3 break-words whitespace-pre-wrap">{message}</p>}
           {message ? (
-            <Button asChild size="lg">
-              <a
-                href={`https://wa.me/${whatsappNumber(booking.phone)}?text=${encodeURIComponent(message)}`}
-                target="_blank"
-                rel="noopener noreferrer"
-                onClick={(event) => {
-                  // The panel may have been open long enough for the chosen time to pass.
-                  if (isPast(readClock())) event.preventDefault();
-                }}
-              >
-                Buka WhatsApp
-              </a>
+            <Button size="lg" onClick={() => toast.info("Ini demo, jadi WhatsApp tidak dibuka.")}>
+              Buka WhatsApp
             </Button>
           ) : (
             <Button size="lg" disabled>

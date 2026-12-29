@@ -25,7 +25,7 @@ export function VisitList({ visits, warnings, showCustomer = false }: VisitListP
   const rows = visits.map((visit) => ({
     visit,
     customer: names.customer(visit.customer_id),
-    customerUrl: `/dashboard/pelanggan/${encodeURIComponent(visit.customer_id)}`,
+    customerUrl: `/dashboard/pelanggan/detail?id=${encodeURIComponent(visit.customer_id)}`,
     treatment: names.treatment(visit.treatment_id),
     place: `${names.therapist(visit.therapist_id)}, ${names.room(visit.room_id)}`,
     when: `${formatDate(dateOf(visit.starts_at))}, ${timeOf(visit.starts_at)}`,

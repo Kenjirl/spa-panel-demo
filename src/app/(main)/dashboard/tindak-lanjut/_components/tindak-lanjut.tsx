@@ -64,7 +64,7 @@ export function TindakLanjut() {
                   >
                     <div>
                       <Link
-                        href={`/dashboard/pelanggan/${encodeURIComponent(row.customer.id)}`}
+                        href={`/dashboard/pelanggan/detail?id=${encodeURIComponent(row.customer.id)}`}
                         className="font-semibold hover:underline"
                       >
                         {row.customer.name}

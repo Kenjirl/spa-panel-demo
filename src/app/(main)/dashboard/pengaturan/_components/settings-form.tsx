@@ -10,7 +10,7 @@ import { Input } from "@/components/ui/input";
 import { NativeSelect, NativeSelectOption } from "@/components/ui/native-select";
 import { Switch } from "@/components/ui/switch";
 import { Textarea } from "@/components/ui/textarea";
-import { isSamplePhone, whatsappNumber } from "@/lib/spa/rules";
+import { whatsappNumber } from "@/lib/spa/rules";
 import { useSpa } from "@/lib/spa/store";
 
 import { attempt } from "../../_components/attempt";
@@ -37,7 +37,7 @@ export function SettingsForm() {
           toast.error("Jam tutup harus setelah jam buka");
           return;
         }
-        if (form.booking_enabled && (!whatsappNumber(form.booking_phone) || isSamplePhone(form.booking_phone))) {
+        if (form.booking_enabled && !whatsappNumber(form.booking_phone)) {
           toast.error("Isi nomor WhatsApp spa yang benar untuk menerima booking");
           return;
         }

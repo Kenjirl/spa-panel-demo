@@ -2,6 +2,9 @@ import { addDays, diffDays, nowIn } from "./dates.ts";
 import { buildVisit } from "./rules.ts";
 import type { Customer, Resource, Settings, Treatment, Visit, VisitStatus } from "./types.ts";
 
+/** Public on purpose: it only opens the demo in the visitor's own browser. */
+export const DEMO_LOGIN = { email: "owner@contoh.test", password: "demo-spa-panel" };
+
 /** The day the sample was written. Every date moves with today, so the sample never looks old. */
 const SAMPLE_DAY = "2026-12-28";
 
@@ -11,8 +14,8 @@ const settings: Settings = {
   closing_time: "18:00",
   time_zone: "Asia/Jakarta",
   whatsapp_message: "Halo {nama}, sudah waktunya untuk {perawatan} berikutnya di {spa}. Mau kami bantu jadwalkan?",
-  booking_enabled: false,
-  booking_phone: "",
+  booking_enabled: true,
+  booking_phone: "0812-0000-0000",
   booking_message: "Halo {spa}, saya ingin booking {perawatan} pada {tanggal} jam {jam}. Apakah masih tersedia?",
 };
 

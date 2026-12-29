@@ -1,63 +1,30 @@
 "use client";
 
-import { type ReactNode, useCallback, useEffect, useRef, useState } from "react";
+import { type ReactNode, useEffect, useState } from "react";
 
 import { useRouter } from "next/navigation";
 
-import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
+import { isSignedIn, useSpaData } from "@/lib/spa/data";
 import { useSpa } from "@/lib/spa/store";
-import type { SpaData } from "@/lib/spa/types";
 
-const REFRESH_MS = 60_000;
-
-/** Hands the server's data to the screens, and fetches it again so changes made on another device show up. */
-export function DataGate({ data, children }: { data: SpaData | null; children: ReactNode }) {
+/** Hands the browser's data to the screens. Without the demo login it goes to the login page. */
+export function DataGate({ children }: { children: ReactNode }) {
   const router = useRouter();
+  const data = useSpaData();
   const [ready, setReady] = useState(false);
-  const writesAtRequest = useRef(0);
-
-  const refresh = useCallback(() => {
-    writesAtRequest.current = useSpa.getState().writes;
-    router.refresh();
-  }, [router]);
 
   useEffect(() => {
-    // A failed refresh keeps the last good data on screen.
     if (!data) return;
-    if (useSpa.getState().writes !== writesAtRequest.current) {
-      refresh();
+    if (!isSignedIn()) {
+      router.replace("/masuk");
       return;
     }
     useSpa.setState(data);
     setReady(true);
-  }, [data, refresh]);
-
-  useEffect(() => {
-    const refreshIfVisible = () => {
-      if (document.visibilityState === "visible") refresh();
-    };
-    const timer = setInterval(refreshIfVisible, REFRESH_MS);
-    document.addEventListener("visibilitychange", refreshIfVisible);
-    return () => {
-      clearInterval(timer);
-      document.removeEventListener("visibilitychange", refreshIfVisible);
-    };
-  }, [refresh]);
+  }, [data, router]);
 
   if (ready) return children;
-
-  if (!data) {
-    return (
-      <div role="alert" className="flex flex-col items-start gap-3">
-        <h1 className="font-heading text-2xl">Data belum bisa dibuka</h1>
-        <p className="text-muted-foreground max-w-prose">
-          Database tidak menjawab. Data Anda tidak berubah. Coba lagi sebentar lagi.
-        </p>
-        <Button onClick={refresh}>Coba lagi</Button>
-      </div>
-    );
-  }
 
   return (
     <div role="status" className="flex flex-col gap-4">

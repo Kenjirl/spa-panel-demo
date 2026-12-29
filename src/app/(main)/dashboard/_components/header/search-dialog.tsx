@@ -56,7 +56,7 @@ export function SearchDialog() {
                 <CommandItem
                   key={customer.id}
                   value={`${customer.name} ${customer.phone} ${customer.id}`}
-                  onSelect={() => goTo(`/dashboard/pelanggan/${encodeURIComponent(customer.id)}`)}
+                  onSelect={() => goTo(`/dashboard/pelanggan/detail?id=${encodeURIComponent(customer.id)}`)}
                 >
                   {customer.name}
                   <span className="text-muted-foreground">{customer.phone}</span>

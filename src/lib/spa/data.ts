@@ -1,90 +1,66 @@
-import "server-only";
+import { useSyncExternalStore } from "react";
 
-import { cache } from "react";
+import { addDays, dateOf, minutesOfDay, nowIn, toTime } from "./dates.ts";
+import { createSampleData } from "./sample-data.ts";
+import type { SpaData, Treatment, Visit } from "./types.ts";
 
-import { sessionClient, visitorClient } from "@/lib/supabase/server";
+// The demo has no database. It starts from sample-data.ts, and changes stay in the visitor's own browser.
 
-import type { Customer, Resource, Settings, SpaData, Treatment, Visit } from "./types";
+const DATA_KEY = "spa-panel-demo";
+const SIGNED_IN_KEY = "spa-panel-demo-masuk";
 
-export const VISIT_COLUMNS =
-  "id, customer_id, treatment_id, therapist_id, room_id, starts_at, ends_at, status, price, next_visit_date, notes";
-export const CUSTOMER_COLUMNS = "id, name, phone, birthday, notes";
-export const TREATMENT_COLUMNS = "id, name, price, duration_minutes, revisit_days, active";
-export const RESOURCE_COLUMNS = "id, name, active";
-const SETTINGS_COLUMNS =
-  "spa_name, opening_time, closing_time, time_zone, whatsapp_message, booking_enabled, booking_phone, booking_message";
+let shown: { saved: string | null; data: SpaData } | undefined;
 
-/** The database adds seconds to times, the app does not use them. */
-export const toVisit = (row: Visit): Visit => ({
-  ...row,
-  starts_at: row.starts_at.slice(0, 16),
-  ends_at: row.ends_at.slice(0, 16),
-});
+export function loadSpa(): SpaData {
+  let saved: string | null = null;
+  try {
+    saved = localStorage.getItem(DATA_KEY);
+  } catch {
+    // Some browsers block storage. The demo can still be looked at.
+  }
+  if (!shown || shown.saved !== saved) {
+    let data: SpaData | null = null;
+    try {
+      data = JSON.parse(saved ?? "null");
+    } catch {
+      // Unreadable, so start again from the sample.
+    }
+    shown = { saved, data: data ?? createSampleData() };
+  }
+  return shown.data;
+}
 
-type Client = Awaited<ReturnType<typeof sessionClient>>;
+/** Throws when the browser blocks or has run out of storage. */
+export function storeSpa(data: SpaData) {
+  localStorage.setItem(DATA_KEY, JSON.stringify(data));
+}
 
-/** A database client for signed-in staff, or null for anyone else. Every read and write of private data starts here. */
-export const staffClient = cache(async (): Promise<Client | null> => {
-  const supabase = await sessionClient();
-  // getUser asks Supabase itself, so a removed account loses access at once.
-  const { data } = await supabase.auth.getUser();
-  if (!data.user) return null;
-  const { data: staff, error } = await supabase
-    .from("staff")
-    .select("user_id")
-    .eq("user_id", data.user.id)
-    .maybeSingle();
-  if (error) throw new Error(`Staff check failed: ${error.code}`);
-  return staff ? supabase : null;
-});
+export const resetSpa = () => localStorage.removeItem(DATA_KEY);
 
-const PAGE = 1000;
-
-/** Supabase returns at most 1000 rows a time and does not say when it cut some off. */
-async function all<T>(supabase: Client, table: string, columns: string): Promise<T[]> {
-  const rows: T[] = [];
-  for (;;) {
-    const { data, error } = await supabase
-      .from(table)
-      .select(columns)
-      .order("created_at")
-      .order("id")
-      .range(rows.length, rows.length + PAGE - 1);
-    if (error) throw new Error(`Loading ${table} failed: ${error.code}`);
-    rows.push(...(data as T[]));
-    if (data.length < PAGE) return rows;
+/** Only shows how signing in works. It protects nothing. */
+export function isSignedIn() {
+  try {
+    return localStorage.getItem(SIGNED_IN_KEY) !== null;
+  } catch {
+    return false;
   }
 }
+export const setSignedIn = (signedIn: boolean) =>
+  signedIn ? localStorage.setItem(SIGNED_IN_KEY, "ya") : localStorage.removeItem(SIGNED_IN_KEY);
 
-/** shortcut: loads every visit at once, load by date range when there are more than about 10,000. */
-export async function loadSpa(supabase: Client): Promise<SpaData> {
-  const [customers, treatments, therapists, rooms, visits, settings] = await Promise.all([
-    all<Customer>(supabase, "customers", CUSTOMER_COLUMNS),
-    all<Treatment>(supabase, "treatments", TREATMENT_COLUMNS),
-    all<Resource>(supabase, "therapists", RESOURCE_COLUMNS),
-    all<Resource>(supabase, "rooms", RESOURCE_COLUMNS),
-    all<Visit>(supabase, "visits", VISIT_COLUMNS),
-    supabase.from("settings").select(SETTINGS_COLUMNS).single<Settings>(),
-  ]);
-  if (settings.error) throw new Error(`Loading settings failed: ${settings.error.code}`);
-  const { opening_time, closing_time } = settings.data;
-  return {
-    customers,
-    treatments,
-    therapists,
-    rooms,
-    visits: visits.map(toVisit),
-    settings: { ...settings.data, opening_time: opening_time.slice(0, 5), closing_time: closing_time.slice(0, 5) },
-  };
-}
+const subscribe = (onChange: () => void) => {
+  window.addEventListener("storage", onChange);
+  return () => window.removeEventListener("storage", onChange);
+};
+
+/** Null until the page runs in a browser. Follows changes made in another tab. */
+export const useSpaData = () => useSyncExternalStore(subscribe, loadSpa, () => null);
+
+// The rest does what the public database functions do on the main branch.
 
 export type PublicTreatment = Pick<Treatment, "name" | "price" | "duration_minutes">;
 
-export async function loadPublicTreatments() {
-  const { data, error } = await visitorClient().rpc("public_treatments", undefined, { get: true });
-  if (error) throw new Error(`Loading public treatments failed: ${error.code}`);
-  return data as PublicTreatment[];
-}
+export const publicTreatments = (data: SpaData): PublicTreatment[] => data.treatments.filter(({ active }) => active);
 
 export interface PublicSchedule {
   today: string;
@@ -92,11 +68,25 @@ export interface PublicSchedule {
   slots: { time: string; state: "lewat" | "penuh" | "tersedia" }[];
 }
 
-/** The database only shows today and the next 30 days, and falls back to today. */
-export async function loadPublicSchedule(day?: string) {
-  const { data, error } = await visitorClient().rpc("public_schedule", day ? { day } : undefined, { get: true });
-  if (error) throw new Error(`Loading public schedule failed: ${error.code}`);
-  return data as PublicSchedule;
+/** One day in half hours. "penuh" means every active therapist is busy. Only today and the next 30 days. */
+export function publicSchedule(data: SpaData, day?: string, now = nowIn(data.settings.time_zone)): PublicSchedule {
+  const { opening_time, closing_time } = data.settings;
+  const today = dateOf(now);
+  const shownDay = day && day >= today && day <= addDays(today, 30) ? day : today;
+  const therapists = data.therapists.filter(({ active }) => active);
+  const isBusy = ({ therapist_id, status, starts_at, ends_at }: Visit, id: string, start: string, end: string) =>
+    therapist_id === id && (status === "booking" || status === "hadir") && starts_at < end && ends_at > start;
+
+  const slots: PublicSchedule["slots"] = [];
+  for (let minute = minutesOfDay(opening_time); minute + 30 <= minutesOfDay(closing_time); minute += 30) {
+    const start = `${shownDay}T${toTime(minute)}`;
+    const end = `${shownDay}T${toTime(minute + 30)}`;
+    const free = therapists.some(({ id }) => !data.visits.some((visit) => isBusy(visit, id, start, end)));
+    const state = free ? "tersedia" : "penuh";
+    // The database counts seconds, so a slot has passed as soon as its minute has begun.
+    slots.push({ time: toTime(minute), state: start <= now ? "lewat" : state });
+  }
+  return { today, day: shownDay, slots };
 }
 
 export interface PublicBooking {
@@ -109,8 +99,8 @@ export interface PublicBooking {
 }
 
 /** Null while booking is switched off in Pengaturan. */
-export async function loadPublicBooking() {
-  const { data, error } = await visitorClient().rpc("public_booking", undefined, { get: true });
-  if (error) throw new Error(`Loading public booking failed: ${error.code}`);
-  return data as PublicBooking | null;
+export function publicBooking({ settings }: SpaData): PublicBooking | null {
+  if (!settings.booking_enabled) return null;
+  const { spa_name, time_zone, opening_time, closing_time, booking_phone, booking_message } = settings;
+  return { spa_name, time_zone, opening_time, closing_time, phone: booking_phone, message: booking_message };
 }

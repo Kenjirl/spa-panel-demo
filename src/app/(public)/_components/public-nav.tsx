@@ -18,10 +18,10 @@ export function PublicNav() {
         <Link
           key={url}
           href={url}
-          aria-current={path === url ? "page" : undefined}
+          aria-current={path.startsWith(url) ? "page" : undefined}
           className={cn(
             "hover:bg-accent flex min-h-11 items-center rounded-md px-3",
-            path === url && "text-primary font-semibold underline underline-offset-8",
+            path.startsWith(url) && "text-primary font-semibold underline underline-offset-8",
           )}
         >
           {title}
