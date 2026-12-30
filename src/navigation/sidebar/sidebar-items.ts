@@ -36,8 +36,9 @@ const pengaturan: NavItem = { title: "Pengaturan", url: "/dashboard/pengaturan",
 
 export const sidebarItems: NavGroup[] = [
   { label: "Setiap hari", items: [beranda, jadwal, kunjungan, tindakLanjut] },
-  { label: "Data spa", items: [pelanggan, perawatan, terapis, ruangan, pengaturan] },
+  { label: "Data spa", items: [pelanggan, perawatan, terapis, ruangan] },
   { label: "Finansial", items: [keuangan] },
+  { label: "Pengaturan", items: [pengaturan] },
 ];
 
 /** One tap away on a phone. The rest is behind "Menu". */

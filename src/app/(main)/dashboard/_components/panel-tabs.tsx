@@ -11,7 +11,7 @@ interface PanelTabsProps<T extends string> {
   onChange: (value: T) => void;
 }
 
-/** Tabs in a bar, the current one underlined. The bar scrolls sideways when a phone is too narrow for all of them. */
+/** Tabs in a bar, the current one filled like the current page in the sidebar. The bar scrolls sideways when a phone is too narrow for all of them. */
 export function PanelTabs<T extends string>({ label, tabs, value, onChange }: PanelTabsProps<T>) {
   const bar = useRef<HTMLDivElement>(null);
 
@@ -24,14 +24,17 @@ export function PanelTabs<T extends string>({ label, tabs, value, onChange }: Pa
 
   return (
     <Tabs value={value} onValueChange={(next) => onChange(next as T)} className="gap-6">
-      <div ref={bar} className="bg-card relative overflow-x-auto rounded-lg border px-2">
-        <TabsList variant="line" aria-label={label} className="gap-2 p-0 group-data-horizontal/tabs:h-12">
+      <div ref={bar} className="bg-card relative overflow-x-auto rounded-lg border [scrollbar-width:none]">
+        <TabsList
+          aria-label={label}
+          className="gap-1 bg-transparent p-1 group-data-horizontal/tabs:h-13 md:group-data-horizontal/tabs:h-11"
+        >
           {tabs.map((tab) => (
             <TabsTrigger
               key={tab.value}
               value={tab.value}
               data-tab={tab.value}
-              className="data-active:text-primary dark:data-active:text-primary after:bg-primary text-muted-foreground h-full px-3 group-data-horizontal/tabs:after:bottom-0 focus-visible:ring-inset"
+              className="text-muted-foreground data-active:bg-sidebar-accent data-active:text-primary dark:data-active:bg-sidebar-accent dark:data-active:text-primary h-full px-3 group-data-[variant=default]/tabs-list:data-active:shadow-none focus-visible:ring-inset data-active:font-semibold dark:data-active:border-transparent"
             >
               {tab.label}
             </TabsTrigger>
