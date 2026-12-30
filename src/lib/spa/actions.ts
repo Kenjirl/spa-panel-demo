@@ -10,7 +10,7 @@ import {
   toVisit,
   VISIT_COLUMNS,
 } from "./data";
-import type { Customer, Expense, Resource, Settings, Therapist, Treatment, Visit } from "./types";
+import type { Customer, Expense, Resource, ResourceInput, Settings, Therapist, Treatment, Visit } from "./types";
 
 export type Saved<T> = { data: T } | { error: string };
 
@@ -47,15 +47,14 @@ export async function setDeleted(kind: "customers" | "treatments" | "expenses", 
     : save<Customer>("customers", values, CUSTOMER_COLUMNS, String(id));
 }
 
-export async function saveResource(kind: "therapists" | "rooms", { name, active }: Omit<Resource, "id">, id?: string) {
+export async function saveResource(
+  kind: "therapists" | "rooms",
+  { name, active, commission_percent }: ResourceInput,
+  id?: string,
+) {
   return kind === "rooms"
     ? save<Resource>("rooms", { name, active }, RESOURCE_COLUMNS, id)
-    : save<Therapist>("therapists", { name, active }, THERAPIST_COLUMNS, id);
-}
-
-/** Only for visits from now on. The database keeps the old percentage on past ones. */
-export async function saveCommission(id: string, commission_percent: number) {
-  return save<Therapist>("therapists", { commission_percent }, THERAPIST_COLUMNS, String(id));
+    : save<Therapist>("therapists", { name, active, commission_percent }, THERAPIST_COLUMNS, id);
 }
 
 export async function saveExpense({ spent_on, category, amount, notes }: Omit<Expense, "id">, id?: string) {

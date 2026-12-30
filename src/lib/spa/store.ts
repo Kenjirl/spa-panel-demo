@@ -7,7 +7,17 @@ import { create } from "zustand";
 import * as actions from "./actions";
 import { nowIn } from "./dates";
 import { buildVisit, type VisitInput } from "./rules";
-import type { Customer, Expense, Resource, Settings, SpaData, Treatment, Visit, VisitStatus } from "./types";
+import type {
+  Customer,
+  Expense,
+  Resource,
+  ResourceInput,
+  Settings,
+  SpaData,
+  Treatment,
+  Visit,
+  VisitStatus,
+} from "./types";
 
 export type Deletable = "customers" | "treatments" | "expenses";
 
@@ -19,9 +29,8 @@ interface SpaState extends SpaData {
   setVisitStatus: (id: string, status: VisitStatus) => Promise<Visit>;
   setPayment: (id: string, method: Visit["payment_method"]) => Promise<Visit>;
   saveExpense: (expense: Omit<Expense, "id">, id?: string) => Promise<Expense>;
-  saveCommission: (therapistId: string, percent: number) => Promise<Resource>;
   saveTreatment: (treatment: Omit<Treatment, "id">, id?: string) => Promise<Treatment>;
-  saveResource: (kind: "therapists" | "rooms", resource: Omit<Resource, "id">, id?: string) => Promise<Resource>;
+  saveResource: (kind: "therapists" | "rooms", resource: ResourceInput, id?: string) => Promise<Resource>;
   setDeleted: (kind: Deletable, id: string, deleted: boolean) => Promise<void>;
   saveSettings: (settings: Settings) => Promise<void>;
 }
@@ -83,7 +92,6 @@ export const useSpa = create<SpaState>()((set, get) => {
     },
     setPayment: async (id, method) => keep("visits", await saved(actions.savePayment(id, method))),
     saveExpense: async (expense, id) => keep("expenses", await saved(actions.saveExpense(expense, id))),
-    saveCommission: async (id, percent) => keep("therapists", await saved(actions.saveCommission(id, percent))),
     saveCustomer: async (customer, id) => keep("customers", await saved(actions.saveCustomer(customer, id))),
     saveTreatment: async (treatment, id) => keep("treatments", await saved(actions.saveTreatment(treatment, id))),
     saveResource: async (kind, resource, id) =>

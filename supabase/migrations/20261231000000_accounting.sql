@@ -44,7 +44,7 @@ create policy "staff only" on public.expenses to authenticated
 grant select on public.expenses to authenticated;
 grant insert (spent_on, category, amount, notes), update (spent_on, category, amount, notes, deleted_at)
   on public.expenses to authenticated;
-grant update (commission_percent) on public.therapists to authenticated;
+grant insert (commission_percent), update (commission_percent) on public.therapists to authenticated;
 grant insert (payment_method), update (payment_method) on public.visits to authenticated;
 
 create or replace function public.backup(secret text) returns jsonb

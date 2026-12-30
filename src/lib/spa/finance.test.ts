@@ -1,5 +1,5 @@
-import { addMonths } from "./dates.ts";
-import { monthSummary } from "./finance.ts";
+import { addMonths, formatDuration } from "./dates.ts";
+import { monthSummary, workOf } from "./finance.ts";
 import { createSampleData } from "./sample-data.ts";
 import type { Expense, Visit } from "./types.ts";
 import assert from "node:assert/strict";
@@ -60,10 +60,12 @@ test("profit is income minus commission and expenses, for that month only", () =
       month.income,
     );
   }
-  assert.equal(
-    month.byTherapist.reduce((sum, { commission }) => sum + commission, 0),
-    month.commission,
-  );
+  for (const group of [month.byTreatment, month.byTherapist]) {
+    assert.equal(
+      group.reduce((sum, { commission }) => sum + commission, 0),
+      month.commission,
+    );
+  }
   assert.deepEqual(
     month.byCategory.map(({ key }) => key),
     ["sewa", "bahan"],
@@ -79,4 +81,15 @@ test("a month can end in a loss, and an empty month is all zeros", () => {
 test("months step across the new year", () => {
   assert.equal(addMonths("2026-12", 1), "2027-01");
   assert.equal(addMonths("2027-01", -1), "2026-12");
+});
+
+test("work counts only visits marked Hadir, and two on one day are one working day", () => {
+  const work = workOf([
+    visit({ ends_at: "2026-12-10T11:30" }),
+    visit({ starts_at: "2026-12-10T13:00", ends_at: "2026-12-10T13:30" }),
+    visit({ starts_at: "2026-12-11T13:00", ends_at: "2026-12-11T14:00" }),
+    visit({ status: "tidak_datang", ends_at: "2026-12-10T11:00" }),
+  ]);
+  assert.deepEqual(work, { visits: 3, days: 2, minutes: 180, income: 750_000, commission: 300_000 });
+  assert.deepEqual([0, 45, 180, 90].map(formatDuration), ["0 menit", "45 menit", "3 jam", "1 jam 30 menit"]);
 });

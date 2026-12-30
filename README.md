@@ -12,7 +12,7 @@ An admin panel for a small spa: customers, visits, treatments, follow-up and the
 ## What it does
 
 - **For staff, after signing in:** today's appointments, a day and week schedule, visits, customers with their history, treatments, a follow-up list that says who to contact first, and settings.
-- **Bookkeeping:** payment method per visit, expenses, a commission percentage per therapist, and the profit of each month. Every staff account can see it. It is not a tax or accounting system.
+- **Bookkeeping:** payment method per visit, expenses, a commission percentage per therapist, the profit of each month, and the hours and earnings of each therapist. Every staff account can see it. It is not a tax or accounting system.
 - **For everyone:** free times, the price list, and an optional booking panel that opens WhatsApp with a ready message.
 - **Access:** every table is protected by row level security. Visitors can read no table, only a few public functions.
 - **Backups:** an optional daily Excel file in your own Google Drive.
@@ -106,7 +106,7 @@ Repeat steps 2 and 3 for each member of staff.
 
 ### 5. Fill in your spa
 
-Sign in and open **Pengaturan** for the spa's name, opening hours, time zone, therapists, rooms and WhatsApp messages. Add your treatments under **Perawatan**.
+Sign in and open **Pengaturan** for the spa's name, opening hours, time zone and WhatsApp messages. Add your treatments under **Perawatan**, therapists under **Terapis** and rooms under **Ruangan**.
 
 To use your own name and look, change:
 

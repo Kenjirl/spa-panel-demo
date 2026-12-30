@@ -35,6 +35,9 @@ export interface Therapist extends Resource {
   commission_percent: number;
 }
 
+/** A new commission is only for visits from now on: the database keeps the old one on past visits. */
+export type ResourceInput = Omit<Resource, "id"> & Partial<Pick<Therapist, "commission_percent">>;
+
 /** Dates are "YYYY-MM-DD" and times "YYYY-MM-DDTHH:mm", both in the spa's own time zone. */
 export interface Visit {
   id: string;

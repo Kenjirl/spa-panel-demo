@@ -1,3 +1,4 @@
+import { dateOf, diffMinutes } from "./dates.ts";
 import type { Expense, ExpenseCategory, PaymentMethod, Visit } from "./types.ts";
 
 export const PAYMENT_LABELS: Record<PaymentMethod, string> = { tunai: "Tunai", qris: "QRIS", transfer: "Transfer" };
@@ -13,6 +14,18 @@ export const CATEGORY_LABELS: Record<ExpenseCategory, string> = {
 
 export const commissionOf = ({ price, commission_percent }: Visit) =>
   Math.round((price * (commission_percent ?? 0)) / 100);
+
+/** What was done in these visits. Only the ones marked Hadir count. */
+export function workOf(visits: Visit[]) {
+  const attended = visits.filter((visit) => visit.status === "hadir");
+  return {
+    visits: attended.length,
+    days: new Set(attended.map((visit) => dateOf(visit.starts_at))).size,
+    minutes: attended.reduce((sum, visit) => sum + diffMinutes(visit.starts_at, visit.ends_at), 0),
+    income: attended.reduce((sum, visit) => sum + visit.price, 0),
+    commission: attended.reduce((sum, visit) => sum + commissionOf(visit), 0),
+  };
+}
 
 export interface Total {
   key: string;
@@ -41,8 +54,7 @@ export function monthSummary(visits: Visit[], expenses: Expense[], month: string
   const spent = expenses.filter((expense) => !expense.deleted_at && expense.spent_on.startsWith(month));
   const price = (visit: Visit) => visit.price;
 
-  const income = paid.reduce((sum, visit) => sum + visit.price, 0);
-  const commission = paid.reduce((sum, visit) => sum + commissionOf(visit), 0);
+  const { income, commission } = workOf(paid);
   const expense = spent.reduce((sum, item) => sum + item.amount, 0);
   return {
     income,
@@ -50,7 +62,7 @@ export function monthSummary(visits: Visit[], expenses: Expense[], month: string
     expense,
     profit: income - commission - expense,
     byPayment: totals(paid, (visit) => visit.payment_method ?? "", price),
-    byTreatment: totals(paid, (visit) => visit.treatment_id, price),
+    byTreatment: totals(paid, (visit) => visit.treatment_id, price, commissionOf),
     byTherapist: totals(paid, (visit) => visit.therapist_id, price, commissionOf),
     byCategory: totals(
       spent,

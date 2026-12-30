@@ -23,6 +23,13 @@ export function addMinutes(dateTime: string, minutes: number) {
 export const diffDays = (from: string, to: string) => (asUtc(to).getTime() - asUtc(from).getTime()) / 86_400_000;
 export const diffMinutes = (from: string, to: string) => (asUtc(to).getTime() - asUtc(from).getTime()) / 60_000;
 
+export function formatDuration(minutes: number) {
+  const parts = [];
+  if (minutes >= 60) parts.push(`${Math.floor(minutes / 60)} jam`);
+  if (minutes % 60 > 0 || minutes === 0) parts.push(`${minutes % 60} menit`);
+  return parts.join(" ");
+}
+
 export function minutesOfDay(time: string) {
   const [hours, minutes] = time.split(":").map(Number);
   return hours * 60 + minutes;

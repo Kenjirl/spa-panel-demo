@@ -1,7 +1,9 @@
 import {
   CalendarDays,
   ClipboardList,
+  DoorOpen,
   Flower2,
+  HandHeart,
   House,
   type LucideIcon,
   MessageCircle,
@@ -27,12 +29,15 @@ const pelanggan: NavItem = { title: "Pelanggan", url: "/dashboard/pelanggan", ic
 const kunjungan: NavItem = { title: "Kunjungan", url: "/dashboard/kunjungan", icon: ClipboardList };
 const perawatan: NavItem = { title: "Perawatan", url: "/dashboard/perawatan", icon: Flower2 };
 const tindakLanjut: NavItem = { title: "Tindak Lanjut", url: "/dashboard/tindak-lanjut", icon: MessageCircle };
+const terapis: NavItem = { title: "Terapis", url: "/dashboard/terapis", icon: HandHeart };
+const ruangan: NavItem = { title: "Ruangan", url: "/dashboard/ruangan", icon: DoorOpen };
 const keuangan: NavItem = { title: "Keuangan", url: "/dashboard/keuangan", icon: Wallet };
 const pengaturan: NavItem = { title: "Pengaturan", url: "/dashboard/pengaturan", icon: Settings };
 
 export const sidebarItems: NavGroup[] = [
   { label: "Setiap hari", items: [beranda, jadwal, kunjungan, tindakLanjut] },
-  { label: "Data spa", items: [pelanggan, perawatan, keuangan, pengaturan] },
+  { label: "Data spa", items: [pelanggan, perawatan, terapis, ruangan, pengaturan] },
+  { label: "Finansial", items: [keuangan] },
 ];
 
 /** One tap away on a phone. The rest is behind "Menu". */
