@@ -1,5 +1,15 @@
-import { isSignedIn, loadSpa, storeSpa } from "./data";
-import type { Customer, Resource, Settings, SpaData, Treatment, Visit } from "./types";
+import { isSignedIn, loadSpa, storeSpa, withCommission } from "./data";
+import type {
+  Customer,
+  Expense,
+  Resource,
+  ResourceInput,
+  Settings,
+  SpaData,
+  Therapist,
+  Treatment,
+  Visit,
+} from "./types";
 
 export type Saved<T> = { data: T } | { error: string };
 
@@ -33,17 +43,32 @@ export const saveCustomer = (customer: Omit<Customer, "id">, id?: string) => sav
 export const saveTreatment = (treatment: Omit<Treatment, "id">, id?: string) =>
   save<Treatment>("treatments", treatment, id);
 
-/** Only hides the record, because visits point to it. */
-export const setDeleted = (kind: "customers" | "treatments", id: string, deleted: boolean) =>
-  save<Customer | Treatment>(kind, { deleted_at: deleted ? new Date().toISOString() : null }, id);
+/** Only hides the record. */
+export const setDeleted = (kind: "customers" | "treatments" | "expenses", id: string, deleted: boolean) =>
+  save<Customer | Treatment | Expense>(kind, { deleted_at: deleted ? new Date().toISOString() : null }, id);
 
-export const saveResource = (kind: "therapists" | "rooms", resource: Omit<Resource, "id">, id?: string) =>
-  save<Resource>(kind, resource, id);
+export function saveResource(kind: "therapists" | "rooms", resource: ResourceInput, id?: string) {
+  const { name, active, commission_percent } = resource;
+  if (kind === "rooms") return save<Resource>(kind, { name, active }, id);
+  const previous = loadSpa().therapists.find((therapist) => therapist.id === id);
+  const commission = commission_percent ?? previous?.commission_percent ?? 0;
+  return save<Therapist>(kind, { name, active, commission_percent: commission }, id);
+}
 
-export const saveVisit = (visit: Omit<Visit, "id">, id?: string) => save<Visit>("visits", visit, id);
+export const saveExpense = (expense: Omit<Expense, "id">, id?: string) => save<Expense>("expenses", expense, id);
+
+function changeVisit({ commission_percent: _, ...change }: Partial<Visit>, id?: string) {
+  const { visits, therapists } = loadSpa();
+  const previous = visits.find((visit) => visit.id === id);
+  return save<Visit>("visits", withCommission({ ...previous, ...change } as Visit, previous, therapists), id);
+}
+
+export const saveVisit = (visit: Omit<Visit, "id">, id?: string) => changeVisit(visit, id);
 
 export const saveVisitStatus = (id: string, change: Pick<Visit, "status" | "next_visit_date">) =>
-  save<Visit>("visits", change, id);
+  changeVisit(change, id);
+
+export const savePayment = (id: string, payment_method: Visit["payment_method"]) => changeVisit({ payment_method }, id);
 
 export async function saveSettings(settings: Settings): Promise<Saved<null>> {
   const error = store({ settings });

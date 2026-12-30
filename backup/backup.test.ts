@@ -1,4 +1,5 @@
 import { dateOf } from "../src/lib/spa/dates.ts";
+import { monthSummary } from "../src/lib/spa/finance.ts";
 import { followUps } from "../src/lib/spa/rules.ts";
 import { createSampleData } from "../src/lib/spa/sample-data.ts";
 import { restoreSql, TABLES } from "./restore.ts";
@@ -77,5 +78,25 @@ test("the Data sheet holds every record, and a missing row is noticed", () => {
     const own = rows.filter(([name]) => name === table).map(([, json]) => JSON.parse(json));
     assert.deepEqual(own, data[table as keyof typeof data]);
   }
-  assert.throws(() => restoreSql(rows.slice(0, -1)), /visits: some records are missing/);
+  assert.throws(() => restoreSql(rows.slice(0, -1)), /expenses: some records are missing/);
+});
+
+test("Keuangan in the backup matches the panel, and an older database still gets a backup", () => {
+  const rows = rowsOf("Keuangan");
+  assert.ok(rows.length >= 3);
+  for (const [month, ...amounts] of rows) {
+    const { income, commission, expense, profit } = monthSummary(data.visits, data.expenses, String(month));
+    assert.deepEqual(amounts, [income, commission, expense, profit]);
+  }
+  assert.equal(rowsOf("Pengeluaran").length, data.expenses.length);
+  assert.deepEqual(rowsOf("Pengeluaran", build({ ...data, expenses: undefined })), []);
+});
+
+test("a backup from before commissions can still be restored", () => {
+  const record = JSON.stringify({ id: "a", name: "Owner" });
+  const sql = restoreSql([
+    ["jumlah", JSON.stringify({ settings: 0, customers: 0, treatments: 0, therapists: 1, rooms: 0, visits: 0 })],
+    ["therapists", record],
+  ]);
+  assert.match(sql, /"commission_percent":0/);
 });

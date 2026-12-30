@@ -107,10 +107,21 @@ const TIME = "hh:mm";
 const MONEY = "#,##0";
 const NUMBER = "0";
 
+const BAYAR = { tunai: "Tunai", qris: "QRIS", transfer: "Transfer" };
+const JENIS = {
+  bahan: "Bahan & produk",
+  sewa: "Sewa",
+  utilitas: "Listrik & air",
+  gaji: "Gaji",
+  peralatan: "Peralatan",
+  lainnya: "Lainnya",
+};
 const STATUS = { booking: "Booking", hadir: "Hadir", tidak_datang: "Tidak Datang", batal: "Batal" };
 
 /** The sheets as plain rows. No Google services in here, so it can be tested on a computer. */
 function buatLembar(data, now) {
+  // A database that is not updated yet has no expenses.
+  data.expenses = data.expenses || [];
   const today = now.slice(0, 10);
   const days = (date) => Date.parse(`${date.slice(0, 10)}T00:00Z`) / 86400000;
   // Excel counts days since 30 December 1899, and a time is a part of a day.
@@ -158,13 +169,25 @@ function buatLembar(data, now) {
         a.due.next_visit_date.localeCompare(b.due.next_visit_date),
     );
 
+  // Same sums as monthSummary in src/lib/spa/finance.ts, checked by backup.test.ts.
+  const komisi = (visit) => Math.round((visit.price * (visit.commission_percent || 0)) / 100);
+  const jumlah = (rows, amountOf) => rows.reduce((sum, row) => sum + amountOf(row), 0);
+  const attendedVisits = visits.filter((visit) => visit.status === "hadir");
+  const expenses = data.expenses.filter(ada).sort((a, b) => a.spent_on.localeCompare(b.spent_on));
+  const months = [
+    ...new Set([
+      ...attendedVisits.map((visit) => visit.starts_at.slice(0, 7)),
+      ...expenses.map((expense) => expense.spent_on.slice(0, 7)),
+    ]),
+  ].sort();
+
   const lembar = (title, columns, rows) => ({
     title,
     formats: columns.map(([, format]) => format),
     rows: [columns.map(([name]) => name), ...rows],
   });
   const aktif = (item) => (item.active ? "Aktif" : "Nonaktif");
-  const tables = ["settings", "customers", "treatments", "therapists", "rooms", "visits"];
+  const tables = ["settings", "customers", "treatments", "therapists", "rooms", "visits", "expenses"];
 
   return [
     lembar(
@@ -203,6 +226,8 @@ function buatLembar(data, now) {
         ["Ruangan", TEXT],
         ["Status", TEXT],
         ["Harga", MONEY],
+        ["Cara bayar", TEXT],
+        ["Komisi", MONEY],
         ["Kunjungan berikutnya", DATE],
         ["Catatan", TEXT],
       ],
@@ -215,6 +240,8 @@ function buatLembar(data, now) {
         nama(rooms, visit.room_id),
         STATUS[visit.status],
         visit.price,
+        BAYAR[visit.payment_method] || "",
+        komisi(visit),
         tanggal(visit.next_visit_date),
         teks(visit.notes),
       ]),
@@ -262,6 +289,41 @@ function buatLembar(data, now) {
       ]),
     ),
     lembar(
+      "Keuangan",
+      [
+        ["Bulan", TEXT],
+        ["Pemasukan", MONEY],
+        ["Komisi terapis", MONEY],
+        ["Pengeluaran", MONEY],
+        ["Laba", MONEY],
+      ],
+      months.map((month) => {
+        const paid = attendedVisits.filter((visit) => visit.starts_at.startsWith(month));
+        const income = jumlah(paid, (visit) => visit.price);
+        const commission = jumlah(paid, komisi);
+        const spent = jumlah(
+          expenses.filter((expense) => expense.spent_on.startsWith(month)),
+          (expense) => expense.amount,
+        );
+        return [month, income, commission, spent, income - commission - spent];
+      }),
+    ),
+    lembar(
+      "Pengeluaran",
+      [
+        ["Tanggal", DATE],
+        ["Jenis", TEXT],
+        ["Jumlah", MONEY],
+        ["Catatan", TEXT],
+      ],
+      expenses.map((expense) => [
+        tanggal(expense.spent_on),
+        JENIS[expense.category],
+        expense.amount,
+        teks(expense.notes),
+      ]),
+    ),
+    lembar(
       "Pengaturan",
       [
         ["Pengaturan", TEXT],
@@ -277,7 +339,11 @@ function buatLembar(data, now) {
         ["Pesan Tindak Lanjut", teks(settings.whatsapp_message), ""],
         ["Nomor WhatsApp booking", teks(settings.booking_phone), settings.booking_enabled ? "Aktif" : "Nonaktif"],
         ["Pesan booking", teks(settings.booking_message), ""],
-        ...data.therapists.map((item) => ["Terapis", teks(item.name), aktif(item)]),
+        ...data.therapists.map((item) => [
+          "Terapis",
+          teks(item.name),
+          `${aktif(item)}, komisi ${item.commission_percent || 0}%`,
+        ]),
         ...data.rooms.map((item) => ["Ruangan", teks(item.name), aktif(item)]),
       ],
     ),

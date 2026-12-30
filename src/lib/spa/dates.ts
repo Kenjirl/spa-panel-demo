@@ -9,12 +9,26 @@ export function addDays(date: string, days: number) {
   return d.toISOString().slice(0, 10);
 }
 
+/** Months are "YYYY-MM". */
+export function addMonths(month: string, months: number) {
+  const d = asUtc(`${month}-01`);
+  d.setUTCMonth(d.getUTCMonth() + months);
+  return d.toISOString().slice(0, 7);
+}
+
 export function addMinutes(dateTime: string, minutes: number) {
   return new Date(asUtc(dateTime).getTime() + minutes * 60_000).toISOString().slice(0, 16);
 }
 
 export const diffDays = (from: string, to: string) => (asUtc(to).getTime() - asUtc(from).getTime()) / 86_400_000;
 export const diffMinutes = (from: string, to: string) => (asUtc(to).getTime() - asUtc(from).getTime()) / 60_000;
+
+export function formatDuration(minutes: number) {
+  const parts = [];
+  if (minutes >= 60) parts.push(`${Math.floor(minutes / 60)} jam`);
+  if (minutes % 60 > 0 || minutes === 0) parts.push(`${minutes % 60} menit`);
+  return parts.join(" ");
+}
 
 export function minutesOfDay(time: string) {
   const [hours, minutes] = time.split(":").map(Number);
@@ -38,6 +52,7 @@ const DATE_STYLES = {
   medium: { day: "numeric", month: "short", year: "numeric" },
   short: { weekday: "short", day: "numeric", month: "short" },
   weekday: { weekday: "short" },
+  month: { month: "long", year: "numeric" },
 } as const satisfies Record<string, Intl.DateTimeFormatOptions>;
 
 export function formatDate(date: string, style: keyof typeof DATE_STYLES = "medium") {

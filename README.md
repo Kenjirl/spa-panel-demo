@@ -15,7 +15,7 @@ This is the `demo` branch. **To use the panel for a real spa, take the [`main` b
 
 1. Open the demo and look at the free times and the price list, as a visitor would.
 2. Choose **Masuk untuk pengelola** at the bottom. The email and password are already filled in.
-3. Add a booking or mark a visit as **Hadir**, then look at **Tindak Lanjut** and the public **Jadwal** again.
+3. Add a booking or mark a visit as **Hadir**, then look at **Tindak Lanjut**, **Keuangan** and the public **Jadwal** again.
 4. Install it like an app from the sign-in page: **Add to Home Screen** in Safari on an iPhone, **Install app** in Chrome.
 
 ## Run it on your computer

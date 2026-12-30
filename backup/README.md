@@ -24,6 +24,8 @@ This writes `backup/kunci.local.txt`, which Git ignores. Then:
 6. Check that the folder in Google Drive holds today's Excel file.
 7. Delete `kunci.local.txt`. Anyone who has it can read all customer data.
 
+After an update of the panel, paste the new `google-drive.gs` over the old one. An older script does not know the new kinds of records, such as expenses, and leaves them out without a warning.
+
 Running `mulai` again is safe: it makes a new copy and keeps one daily schedule.
 
 ## Restore
@@ -33,6 +35,10 @@ Only into a new, empty project whose migrations have been applied. The SQL refus
     node backup/restore.ts "Cadangan 2026-12-29 02.10.xlsx" > backup/pulihkan.sql
 
 Then run `backup/pulihkan.sql` with `supabase db query --file`. Logins are not in the backup: create the owner's account again and add it to `staff`. Test against the local database first, and delete the SQL file afterwards: it holds customer data.
+
+The local database takes the file another way, because the command above runs one statement at a time there:
+
+    docker exec -i supabase_db_spa-panel-demo psql -U postgres -v ON_ERROR_STOP=1 < backup/pulihkan.sql
 
 ## Replace or remove the secret
 

@@ -5,7 +5,7 @@ import { execFileSync } from "node:child_process";
 import { pathToFileURL } from "node:url";
 
 /** In an order where every record a visit points to exists before the visit. */
-export const TABLES = ["settings", "customers", "treatments", "therapists", "rooms", "visits"];
+export const TABLES = ["settings", "customers", "treatments", "therapists", "rooms", "visits", "expenses"];
 
 const ENTITIES: Record<string, string> = { amp: "&", lt: "<", gt: ">", quot: '"', apos: "'" };
 const decode = (text: string) =>
@@ -56,9 +56,11 @@ export function restoreSql(rows: [string, string][]) {
   const counts: Record<string, number> = JSON.parse(first[1]);
   const statements = TABLES.map((table) => {
     const own = records.filter(([name]) => name === table).map(([, json]) => JSON.parse(json));
-    assert.equal(own.length, counts[table], `${table}: some records are missing from this file`);
+    assert.equal(own.length, counts[table] ?? 0, `${table}: some records are missing from this file`);
     // Logins are not in the backup, so who entered a visit cannot be kept.
-    if (table === "visits") for (const row of own) row.created_by = null;
+    for (const row of own) if ("created_by" in row) row.created_by = null;
+    // Backups made before there was a commission do not have it.
+    if (table === "therapists") for (const row of own) row.commission_percent ??= 0;
     const json = JSON.stringify(own).replaceAll("'", "''");
     return `insert into public.${table} select * from jsonb_populate_recordset(null::public.${table}, '${json}');`;
   });

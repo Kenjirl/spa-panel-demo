@@ -2,7 +2,7 @@ import { useSyncExternalStore } from "react";
 
 import { addDays, dateOf, minutesOfDay, nowIn, toTime } from "./dates.ts";
 import { createSampleData } from "./sample-data.ts";
-import type { SpaData, Treatment, Visit } from "./types.ts";
+import type { SpaData, Therapist, Treatment, Visit } from "./types.ts";
 
 // The demo has no database. It starts from sample-data.ts, and changes stay in the visitor's own browser.
 
@@ -25,9 +25,21 @@ export function loadSpa(): SpaData {
     } catch {
       // Unreadable, so start again from the sample.
     }
-    shown = { saved, data: data ?? createSampleData() };
+    shown = { saved, data: data ? upgrade(data) : createSampleData() };
   }
   return shown.data;
+}
+
+/** Data saved before Keuangan existed has no expenses, payments or commission. */
+function upgrade(data: SpaData): SpaData {
+  if (data.expenses) return data;
+  const sample = createSampleData();
+  const therapists = data.therapists.map((therapist) => ({
+    ...therapist,
+    commission_percent: sample.therapists.find(({ id }) => id === therapist.id)?.commission_percent ?? 0,
+  }));
+  const visits = data.visits.map((visit) => withCommission({ ...visit, payment_method: null }, undefined, therapists));
+  return { ...data, therapists, visits, expenses: sample.expenses };
 }
 
 /** Throws when the browser blocks or has run out of storage. */
@@ -56,7 +68,15 @@ const subscribe = (onChange: () => void) => {
 /** Null until the page runs in a browser. Follows changes made in another tab. */
 export const useSpaData = () => useSyncExternalStore(subscribe, loadSpa, () => null);
 
-// The rest does what the public database functions do on the main branch.
+// The rest does what the database does on the main branch.
+
+/** Keeps the therapist's percentage from the moment a visit became Hadir. */
+export function withCommission(visit: Visit, previous: Visit | undefined, therapists: Therapist[]): Visit {
+  if (visit.status !== "hadir") return { ...visit, payment_method: null, commission_percent: null };
+  const kept = previous?.therapist_id === visit.therapist_id ? previous.commission_percent : null;
+  const current = therapists.find(({ id }) => id === visit.therapist_id)?.commission_percent ?? 0;
+  return { ...visit, commission_percent: kept ?? current };
+}
 
 export type PublicTreatment = Pick<Treatment, "name" | "price" | "duration_minutes">;
 

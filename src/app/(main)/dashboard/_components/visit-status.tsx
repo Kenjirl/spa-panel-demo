@@ -13,6 +13,7 @@ import { useSpa } from "@/lib/spa/store";
 import type { Visit, VisitStatus } from "@/lib/spa/types";
 
 import { attempt } from "./attempt";
+import { PaymentSelect } from "./payment-select";
 
 export const STATUS_STYLES: Record<VisitStatus, string> = {
   booking: "border-primary/50 bg-accent text-accent-foreground",
@@ -32,7 +33,7 @@ export function StatusBadge({ status }: { status: VisitStatus }) {
   );
 }
 
-/** Changes a visit's status in place, like the Status column in Excel. */
+/** Changes a visit's status in place, like the Status column in Excel. A visit that is Hadir also asks how it was paid. */
 export function StatusSelect({ visit, customerName }: { visit: Visit; customerName: string }) {
   const setVisitStatus = useSpa((state) => state.setVisitStatus);
 
@@ -50,18 +51,21 @@ export function StatusSelect({ visit, customerName }: { visit: Visit; customerNa
   };
 
   return (
-    <NativeSelect
-      aria-label={`Status kunjungan ${customerName}`}
-      value={saving ?? visit.status}
-      disabled={saving !== null}
-      onChange={(event) => onChange(event.target.value as VisitStatus)}
-      className={cn("rounded-lg border", STATUS_STYLES[visit.status], "[&_select]:border-transparent")}
-    >
-      {statuses.map((status) => (
-        <NativeSelectOption key={status} value={status}>
-          {STATUS_LABELS[status]}
-        </NativeSelectOption>
-      ))}
-    </NativeSelect>
+    <div className="flex flex-wrap items-center gap-2">
+      <NativeSelect
+        aria-label={`Status kunjungan ${customerName}`}
+        value={saving ?? visit.status}
+        disabled={saving !== null}
+        onChange={(event) => onChange(event.target.value as VisitStatus)}
+        className={cn("rounded-lg border", STATUS_STYLES[visit.status], "[&_select]:border-transparent")}
+      >
+        {statuses.map((status) => (
+          <NativeSelectOption key={status} value={status}>
+            {STATUS_LABELS[status]}
+          </NativeSelectOption>
+        ))}
+      </NativeSelect>
+      {visit.status === "hadir" && saving === null && <PaymentSelect visit={visit} customerName={customerName} />}
+    </div>
   );
 }

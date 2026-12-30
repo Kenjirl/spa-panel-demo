@@ -7,9 +7,19 @@ import { create } from "zustand";
 import * as actions from "./actions";
 import { nowIn } from "./dates";
 import { buildVisit, type VisitInput } from "./rules";
-import type { Customer, Resource, Settings, SpaData, Treatment, Visit, VisitStatus } from "./types";
+import type {
+  Customer,
+  Expense,
+  Resource,
+  ResourceInput,
+  Settings,
+  SpaData,
+  Treatment,
+  Visit,
+  VisitStatus,
+} from "./types";
 
-export type Deletable = "customers" | "treatments";
+export type Deletable = "customers" | "treatments" | "expenses";
 
 interface SpaState extends SpaData {
   /** Counts saves, so a refresh that started before one is not shown over it. */
@@ -17,8 +27,10 @@ interface SpaState extends SpaData {
   saveCustomer: (customer: Omit<Customer, "id">, id?: string) => Promise<Customer>;
   saveVisit: (visit: VisitInput, id?: string) => Promise<Visit>;
   setVisitStatus: (id: string, status: VisitStatus) => Promise<Visit>;
+  setPayment: (id: string, method: Visit["payment_method"]) => Promise<Visit>;
+  saveExpense: (expense: Omit<Expense, "id">, id?: string) => Promise<Expense>;
   saveTreatment: (treatment: Omit<Treatment, "id">, id?: string) => Promise<Treatment>;
-  saveResource: (kind: "therapists" | "rooms", resource: Omit<Resource, "id">, id?: string) => Promise<Resource>;
+  saveResource: (kind: "therapists" | "rooms", resource: ResourceInput, id?: string) => Promise<Resource>;
   setDeleted: (kind: Deletable, id: string, deleted: boolean) => Promise<void>;
   saveSettings: (settings: Settings) => Promise<void>;
 }
@@ -56,6 +68,7 @@ export const useSpa = create<SpaState>()((set, get) => {
     therapists: [],
     rooms: [],
     visits: [],
+    expenses: [],
     settings: {
       spa_name: "",
       opening_time: "",
@@ -77,11 +90,14 @@ export const useSpa = create<SpaState>()((set, get) => {
       const { next_visit_date } = build({ ...previous, status, next_visit_date: undefined }, previous);
       return keep("visits", await saved(actions.saveVisitStatus(id, { status, next_visit_date })));
     },
+    setPayment: async (id, method) => keep("visits", await saved(actions.savePayment(id, method))),
+    saveExpense: async (expense, id) => keep("expenses", await saved(actions.saveExpense(expense, id))),
     saveCustomer: async (customer, id) => keep("customers", await saved(actions.saveCustomer(customer, id))),
     saveTreatment: async (treatment, id) => keep("treatments", await saved(actions.saveTreatment(treatment, id))),
-    saveResource: async (kind, resource, id) => keep(kind, await saved(actions.saveResource(kind, resource, id))),
+    saveResource: async (kind, resource, id) =>
+      keep(kind, await saved<Resource>(actions.saveResource(kind, resource, id))),
     setDeleted: async (kind, id, deleted) => {
-      keep(kind, await saved<Customer | Treatment>(actions.setDeleted(kind, id, deleted)));
+      keep(kind, await saved<Customer | Treatment | Expense>(actions.setDeleted(kind, id, deleted)));
     },
     saveSettings: async (settings) => {
       await saved(actions.saveSettings(settings));

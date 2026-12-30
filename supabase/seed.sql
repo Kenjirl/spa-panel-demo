@@ -18,7 +18,7 @@ insert into public.staff (user_id) values ('00000000-0000-0000-0000-00000000000a
 insert into private.backup_access (key_hash) values (sha256('cadangan-lokal-saja'));
 
 -- "Owner" comes from the migration.
-insert into public.therapists (name) values ('Sari'), ('Dewi');
+insert into public.therapists (name, commission_percent) values ('Sari', 40), ('Dewi', 30);
 insert into public.rooms (name) values ('Ruang 1'), ('Ruang 2'), ('Ruang 3');
 
 insert into public.treatments (name, price, duration_minutes, revisit_days) values
@@ -100,3 +100,18 @@ join public.customers c on c.name = v.customer
 join public.treatments t on t.name = v.treatment
 join public.therapists p on p.name = v.therapist
 join public.rooms r on r.name = v.room;
+
+update public.visits v set payment_method = (array['tunai', 'qris', 'transfer'])[1 + n % 3]
+from (select id, row_number() over (order by starts_at, id) as n from public.visits where status = 'hadir') as paid
+where paid.id = v.id and n <= 23;
+
+insert into public.expenses (spent_on, category, amount, notes)
+select (now() at time zone 'Asia/Jakarta')::date + day, category, amount, notes
+from (values
+  (-56, 'sewa', 1500000, 'Sewa bulan lalu'),
+  (-46, 'bahan', 320000, 'Minyak pijat dan masker'),
+  (-27, 'sewa', 1500000, 'Sewa bulan ini'),
+  (-20, 'bahan', 275000, 'Minyak pijat'),
+  (-8, 'utilitas', 410000, 'Listrik dan air'),
+  (-1, 'peralatan', 180000, 'Handuk')
+) as e (day, category, amount, notes);

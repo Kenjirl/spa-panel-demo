@@ -1,4 +1,12 @@
-import { loadSpa, publicBooking, publicSchedule, publicTreatments, resetSpa, storeSpa } from "./data.ts";
+import {
+  loadSpa,
+  publicBooking,
+  publicSchedule,
+  publicTreatments,
+  resetSpa,
+  storeSpa,
+  withCommission,
+} from "./data.ts";
 import { createSampleData } from "./sample-data.ts";
 import assert from "node:assert/strict";
 import { test } from "node:test";
@@ -49,4 +57,28 @@ test("changes stay in the browser until the demo is reset, and unreadable data g
   assert.equal(loadSpa().rooms.length, 3);
   items.set("spa-panel-demo", "{rusak");
   assert.equal(loadSpa().rooms.length, 3);
+});
+
+test("a visit keeps the commission it had when it became Hadir", () => {
+  const visit = data.visits.find(({ status, therapist_id }) => status === "hadir" && therapist_id === "Sari");
+  assert.ok(visit);
+  const raised = data.therapists.map((therapist) => ({ ...therapist, commission_percent: 50 }));
+  assert.equal(withCommission(visit, visit, raised).commission_percent, 40);
+  assert.equal(withCommission({ ...visit, commission_percent: null }, undefined, raised).commission_percent, 50);
+  assert.equal(withCommission({ ...visit, therapist_id: "Dewi" }, visit, raised).commission_percent, 50);
+  const cancelled = withCommission({ ...visit, status: "batal" }, visit, raised);
+  assert.deepEqual([cancelled.commission_percent, cancelled.payment_method], [null, null]);
+});
+
+test("changes saved before Keuangan existed still open", () => {
+  const { expenses: _, ...old } = {
+    ...data,
+    therapists: data.therapists.map(({ commission_percent: _commission, ...therapist }) => therapist),
+    visits: data.visits.map(({ commission_percent: _commission, payment_method: _method, ...visit }) => visit),
+  };
+  localStorage.setItem("spa-panel-demo", JSON.stringify(old));
+  const opened = loadSpa();
+  assert.ok(opened.expenses.length > 0);
+  assert.equal(opened.visits.length, data.visits.length);
+  assert.ok(opened.visits.every((visit) => (visit.status === "hadir") === (visit.commission_percent !== null)));
 });
