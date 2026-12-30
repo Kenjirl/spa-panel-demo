@@ -9,6 +9,13 @@ export function addDays(date: string, days: number) {
   return d.toISOString().slice(0, 10);
 }
 
+/** Months are "YYYY-MM". */
+export function addMonths(month: string, months: number) {
+  const d = asUtc(`${month}-01`);
+  d.setUTCMonth(d.getUTCMonth() + months);
+  return d.toISOString().slice(0, 7);
+}
+
 export function addMinutes(dateTime: string, minutes: number) {
   return new Date(asUtc(dateTime).getTime() + minutes * 60_000).toISOString().slice(0, 16);
 }
@@ -38,6 +45,7 @@ const DATE_STYLES = {
   medium: { day: "numeric", month: "short", year: "numeric" },
   short: { weekday: "short", day: "numeric", month: "short" },
   weekday: { weekday: "short" },
+  month: { month: "long", year: "numeric" },
 } as const satisfies Record<string, Intl.DateTimeFormatOptions>;
 
 export function formatDate(date: string, style: keyof typeof DATE_STYLES = "medium") {

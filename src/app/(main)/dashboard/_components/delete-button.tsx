@@ -15,8 +15,11 @@ import {
   AlertDialogTrigger,
 } from "@/components/ui/alert-dialog";
 import { Button } from "@/components/ui/button";
-import { dateOf } from "@/lib/spa/dates";
+import { dateOf, formatDate } from "@/lib/spa/dates";
+import { CATEGORY_LABELS } from "@/lib/spa/finance";
 import { type Deletable, useNow, useSpa } from "@/lib/spa/store";
+import type { Expense } from "@/lib/spa/types";
+import { formatRupiah } from "@/lib/utils";
 
 import { attempt } from "./attempt";
 
@@ -30,7 +33,12 @@ const EFFECT: Record<Deletable, string> = {
     "Pelanggan ini hilang dari daftar, pencarian, dan Tindak Lanjut. Riwayat kunjungannya tetap tersimpan. Anda bisa mengembalikannya dari bagian Dihapus di halaman Pelanggan.",
   treatments:
     "Perawatan ini tidak bisa dipilih lagi dan hilang dari halaman publik. Kunjungan lama tetap menampilkan namanya. Anda bisa mengembalikannya dari bagian Dihapus di halaman Perawatan.",
+  expenses: "Pengeluaran ini tidak dihitung lagi. Anda bisa mengembalikannya dari bagian Dihapus di halaman Keuangan.",
 };
+
+/** An expense has no name of its own. */
+export const expenseName = ({ category, amount, spent_on }: Expense) =>
+  `${CATEGORY_LABELS[category]} ${formatRupiah(amount)}, ${formatDate(spent_on)}`;
 
 export function DeleteButton({ kind, item, onDeleted }: ItemProps & { onDeleted?: () => void }) {
   const { visits, setDeleted } = useSpa();
@@ -111,7 +119,9 @@ export function RestoreButton({ kind, item }: ItemProps) {
 
 /** What was deleted, closed by default and absent when there is nothing to bring back. */
 export function DeletedList({ kind }: { kind: Deletable }) {
-  const deleted = useSpa((state) => state[kind]).filter((item) => item.deleted_at);
+  const deleted = useSpa((state) => state[kind])
+    .filter((item) => item.deleted_at)
+    .map((item) => ({ id: item.id, name: "name" in item ? item.name : expenseName(item) }));
   if (deleted.length === 0) return null;
   return (
     <details className="mt-10">

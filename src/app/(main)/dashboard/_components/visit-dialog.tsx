@@ -9,12 +9,14 @@ import { Input } from "@/components/ui/input";
 import { NativeSelect, NativeSelectOption } from "@/components/ui/native-select";
 import { Textarea } from "@/components/ui/textarea";
 import { dateOf, formatDate, timeOf } from "@/lib/spa/dates";
+import { PAYMENT_LABELS } from "@/lib/spa/finance";
 import { buildVisit, findWarnings, STATUS_LABELS, type VisitInput } from "@/lib/spa/rules";
 import { useNow, useSpa } from "@/lib/spa/store";
-import type { VisitStatus } from "@/lib/spa/types";
+import type { PaymentMethod, VisitStatus } from "@/lib/spa/types";
 import { formatRupiah } from "@/lib/utils";
 
 import { FormDialog } from "./form-dialog";
+import { paymentMethods } from "./payment-select";
 import { useVisitDialog } from "./visit-dialog-store";
 import { statuses } from "./visit-status";
 
@@ -52,6 +54,7 @@ function VisitForm() {
       time: visit ? timeOf(visit.starts_at) : (draft.time ?? ""),
       status: visit?.status ?? ("booking" as VisitStatus),
       price: String(visit?.price ?? treatments.find((item) => item.id === treatmentId)?.price ?? ""),
+      payment: visit?.payment_method ?? ("" as PaymentMethod | ""),
       notes: visit?.notes ?? "",
       /** undefined until staff types a date themselves. */
       nextVisit: undefined as string | undefined,
@@ -69,6 +72,7 @@ function VisitForm() {
     starts_at: `${form.date}T${form.time}`,
     status: form.status,
     price: Number(form.price),
+    payment_method: form.payment || null,
     notes: form.notes.trim(),
     next_visit_date: form.nextVisit === undefined ? undefined : form.nextVisit || null,
   };
@@ -266,17 +270,35 @@ function VisitForm() {
         </Field>
 
         {form.status === "hadir" && (
-          <Field className="sm:col-span-2">
-            <FieldLabel htmlFor="visit-next">Kunjungan berikutnya</FieldLabel>
-            <Input
-              id="visit-next"
-              type="date"
-              min={form.date}
-              value={form.nextVisit ?? preview?.next_visit_date ?? ""}
-              onChange={(event) => change({ nextVisit: event.target.value })}
-            />
-            <FieldDescription>Terisi otomatis dari jarak perawatan. Boleh diganti atau dikosongkan.</FieldDescription>
-          </Field>
+          <>
+            <Field>
+              <FieldLabel htmlFor="visit-payment">Cara bayar</FieldLabel>
+              <NativeSelect
+                id="visit-payment"
+                className="w-full"
+                value={form.payment}
+                onChange={(event) => change({ payment: event.target.value as PaymentMethod | "" })}
+              >
+                <NativeSelectOption value="">Belum dicatat</NativeSelectOption>
+                {paymentMethods.map((method) => (
+                  <NativeSelectOption key={method} value={method}>
+                    {PAYMENT_LABELS[method]}
+                  </NativeSelectOption>
+                ))}
+              </NativeSelect>
+            </Field>
+            <Field>
+              <FieldLabel htmlFor="visit-next">Kunjungan berikutnya</FieldLabel>
+              <Input
+                id="visit-next"
+                type="date"
+                min={form.date}
+                value={form.nextVisit ?? preview?.next_visit_date ?? ""}
+                onChange={(event) => change({ nextVisit: event.target.value })}
+              />
+              <FieldDescription>Terisi otomatis dari jarak perawatan. Boleh diganti atau dikosongkan.</FieldDescription>
+            </Field>
+          </>
         )}
 
         <Field className="sm:col-span-2">

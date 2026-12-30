@@ -8,7 +8,7 @@ export const STATUS_LABELS: Record<VisitStatus, string> = {
   batal: "Batal",
 };
 
-export type VisitInput = Omit<Visit, "id" | "ends_at" | "next_visit_date"> & {
+export type VisitInput = Omit<Visit, "id" | "ends_at" | "next_visit_date" | "commission_percent"> & {
   /** Leave out to let the treatment's interval decide. */
   next_visit_date?: string | null;
 };
@@ -28,7 +28,14 @@ export function buildVisit(id: string, input: VisitInput, treatment: Treatment, 
     else nextVisit = unchanged ? previous.next_visit_date : automatic;
   }
 
-  return { ...input, id, ends_at: addMinutes(input.starts_at, duration), next_visit_date: nextVisit };
+  return {
+    ...input,
+    id,
+    ends_at: addMinutes(input.starts_at, duration),
+    next_visit_date: nextVisit,
+    payment_method: input.status === "hadir" ? input.payment_method : null,
+    commission_percent: previous?.commission_percent ?? null,
+  };
 }
 
 /** Tidak Datang and Batal free up the slot. */

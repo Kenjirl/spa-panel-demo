@@ -16,6 +16,7 @@ const input = (over: Partial<VisitInput> = {}): VisitInput => ({
   starts_at: "2027-02-01T10:00",
   status: "booking",
   price: 250_000,
+  payment_method: null,
   notes: "",
   ...over,
 });

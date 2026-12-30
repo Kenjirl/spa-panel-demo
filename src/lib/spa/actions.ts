@@ -1,7 +1,16 @@
 "use server";
 
-import { CUSTOMER_COLUMNS, RESOURCE_COLUMNS, staffClient, TREATMENT_COLUMNS, toVisit, VISIT_COLUMNS } from "./data";
-import type { Customer, Resource, Settings, Treatment, Visit } from "./types";
+import {
+  CUSTOMER_COLUMNS,
+  EXPENSE_COLUMNS,
+  RESOURCE_COLUMNS,
+  staffClient,
+  THERAPIST_COLUMNS,
+  TREATMENT_COLUMNS,
+  toVisit,
+  VISIT_COLUMNS,
+} from "./data";
+import type { Customer, Expense, Resource, Settings, Therapist, Treatment, Visit } from "./types";
 
 export type Saved<T> = { data: T } | { error: string };
 
@@ -30,15 +39,27 @@ export async function saveTreatment(treatment: Omit<Treatment, "id">, id?: strin
 }
 
 /** Only hides the record. Nothing in the panel can really delete one. */
-export async function setDeleted(kind: "customers" | "treatments", id: string, deleted: boolean) {
+export async function setDeleted(kind: "customers" | "treatments" | "expenses", id: string, deleted: boolean) {
   const values = { deleted_at: deleted ? new Date().toISOString() : null };
+  if (kind === "expenses") return save<Expense>("expenses", values, EXPENSE_COLUMNS, String(id));
   return kind === "treatments"
     ? save<Treatment>("treatments", values, TREATMENT_COLUMNS, String(id))
     : save<Customer>("customers", values, CUSTOMER_COLUMNS, String(id));
 }
 
 export async function saveResource(kind: "therapists" | "rooms", { name, active }: Omit<Resource, "id">, id?: string) {
-  return save<Resource>(kind === "rooms" ? "rooms" : "therapists", { name, active }, RESOURCE_COLUMNS, id);
+  return kind === "rooms"
+    ? save<Resource>("rooms", { name, active }, RESOURCE_COLUMNS, id)
+    : save<Therapist>("therapists", { name, active }, THERAPIST_COLUMNS, id);
+}
+
+/** Only for visits from now on. The database keeps the old percentage on past ones. */
+export async function saveCommission(id: string, commission_percent: number) {
+  return save<Therapist>("therapists", { commission_percent }, THERAPIST_COLUMNS, String(id));
+}
+
+export async function saveExpense({ spent_on, category, amount, notes }: Omit<Expense, "id">, id?: string) {
+  return save<Expense>("expenses", { spent_on, category, amount, notes }, EXPENSE_COLUMNS, id);
 }
 
 export async function saveVisit(visit: Omit<Visit, "id">, id?: string): Promise<Saved<Visit>> {
@@ -51,12 +72,25 @@ export async function saveVisit(visit: Omit<Visit, "id">, id?: string): Promise<
     ends_at,
     status,
     price,
+    payment_method,
     next_visit_date,
     notes,
   } = visit;
   const saved = await save<Visit>(
     "visits",
-    { customer_id, treatment_id, therapist_id, room_id, starts_at, ends_at, status, price, next_visit_date, notes },
+    {
+      customer_id,
+      treatment_id,
+      therapist_id,
+      room_id,
+      starts_at,
+      ends_at,
+      status,
+      price,
+      payment_method,
+      next_visit_date,
+      notes,
+    },
     VISIT_COLUMNS,
     id,
   );
@@ -69,6 +103,11 @@ export async function saveVisitStatus(
   { status, next_visit_date }: Pick<Visit, "status" | "next_visit_date">,
 ): Promise<Saved<Visit>> {
   const saved = await save<Visit>("visits", { status, next_visit_date }, VISIT_COLUMNS, String(id));
+  return "error" in saved ? saved : { data: toVisit(saved.data) };
+}
+
+export async function savePayment(id: string, payment_method: Visit["payment_method"]): Promise<Saved<Visit>> {
+  const saved = await save<Visit>("visits", { payment_method }, VISIT_COLUMNS, String(id));
   return "error" in saved ? saved : { data: toVisit(saved.data) };
 }
 

@@ -4,13 +4,15 @@ import { cache } from "react";
 
 import { sessionClient, visitorClient } from "@/lib/supabase/server";
 
-import type { Customer, Resource, Settings, SpaData, Treatment, Visit } from "./types";
+import type { Customer, Expense, Resource, Settings, SpaData, Therapist, Treatment, Visit } from "./types";
 
 export const VISIT_COLUMNS =
-  "id, customer_id, treatment_id, therapist_id, room_id, starts_at, ends_at, status, price, next_visit_date, notes";
+  "id, customer_id, treatment_id, therapist_id, room_id, starts_at, ends_at, status, price, payment_method, commission_percent, next_visit_date, notes";
 export const CUSTOMER_COLUMNS = "id, name, phone, birthday, notes, deleted_at";
 export const TREATMENT_COLUMNS = "id, name, price, duration_minutes, revisit_days, active, deleted_at";
 export const RESOURCE_COLUMNS = "id, name, active";
+export const THERAPIST_COLUMNS = "id, name, active, commission_percent";
+export const EXPENSE_COLUMNS = "id, spent_on, category, amount, notes, deleted_at";
 const SETTINGS_COLUMNS =
   "spa_name, opening_time, closing_time, time_zone, whatsapp_message, booking_enabled, booking_phone, booking_message";
 
@@ -58,12 +60,13 @@ async function all<T>(supabase: Client, table: string, columns: string): Promise
 
 /** shortcut: loads every visit at once, load by date range when there are more than about 10,000. */
 export async function loadSpa(supabase: Client): Promise<SpaData> {
-  const [customers, treatments, therapists, rooms, visits, settings] = await Promise.all([
+  const [customers, treatments, therapists, rooms, visits, expenses, settings] = await Promise.all([
     all<Customer>(supabase, "customers", CUSTOMER_COLUMNS),
     all<Treatment>(supabase, "treatments", TREATMENT_COLUMNS),
-    all<Resource>(supabase, "therapists", RESOURCE_COLUMNS),
+    all<Therapist>(supabase, "therapists", THERAPIST_COLUMNS),
     all<Resource>(supabase, "rooms", RESOURCE_COLUMNS),
     all<Visit>(supabase, "visits", VISIT_COLUMNS),
+    all<Expense>(supabase, "expenses", EXPENSE_COLUMNS),
     supabase.from("settings").select(SETTINGS_COLUMNS).single<Settings>(),
   ]);
   if (settings.error) throw new Error(`Loading settings failed: ${settings.error.code}`);
@@ -74,6 +77,7 @@ export async function loadSpa(supabase: Client): Promise<SpaData> {
     therapists,
     rooms,
     visits: visits.map(toVisit),
+    expenses,
     settings: { ...settings.data, opening_time: opening_time.slice(0, 5), closing_time: closing_time.slice(0, 5) },
   };
 }

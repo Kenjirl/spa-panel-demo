@@ -10,7 +10,7 @@ const key = process.env.SUPABASE_PUBLISHABLE_KEY ?? "";
 assert.match(url, /^http:\/\/(127\.0\.0\.1|localhost):/, "Only run this against a local Supabase");
 
 const PASSWORD = "contoh-lokal-saja"; // From seed.sql, local only.
-const PRIVATE_TABLES = ["customers", "treatments", "therapists", "rooms", "visits", "settings"];
+const PRIVATE_TABLES = ["customers", "treatments", "therapists", "rooms", "visits", "expenses", "settings"];
 const NOBODY = "00000000-0000-0000-0000-000000000000";
 
 const visitor = () => createClient(url, key, { auth: { persistSession: false } });
@@ -129,6 +129,46 @@ test("a deleted treatment leaves the public price list, keeps its visits, and ca
     assert.deepEqual(same, visit);
   } finally {
     assert.equal(await set(null), null);
+  }
+});
+
+test("commission is copied when a visit becomes Hadir, stays when the percentage changes, and cannot be typed", async () => {
+  const staff = await signedIn("owner@contoh.test");
+  const { data: visit } = await staff
+    .from("visits")
+    .select("id, therapist_id, therapists(commission_percent)")
+    .eq("status", "booking")
+    .limit(1)
+    .single<{ id: string; therapist_id: string; therapists: { commission_percent: number } }>();
+  assert.ok(visit);
+  const before = visit.therapists.commission_percent;
+  const update = async (values: object) =>
+    (
+      await staff
+        .from("visits")
+        .update(values)
+        .eq("id", visit.id)
+        .select("commission_percent, payment_method")
+        .single<{ commission_percent: number | null; payment_method: string | null }>()
+    ).data;
+  const setPercent = async (commission_percent: number) =>
+    (await staff.from("therapists").update({ commission_percent }).eq("id", visit.therapist_id)).error;
+  try {
+    assert.equal(await setPercent(25), null);
+    const paid = await update({ status: "hadir", payment_method: "qris" });
+    assert.deepEqual(paid, { commission_percent: 25, payment_method: "qris" });
+    assert.equal(await setPercent(50), null);
+    assert.equal((await update({ notes: "" }))?.commission_percent, 25);
+    const typed = await staff.from("visits").update({ commission_percent: 99 }).eq("id", visit.id);
+    assert.equal(typed.error?.code, "42501");
+    assert.equal((await setPercent(101))?.code, "23514");
+    assert.equal(
+      (await staff.from("expenses").insert({ category: "sewa", amount: 0, spent_on: "2026-12-01" })).error?.code,
+      "23514",
+    );
+  } finally {
+    assert.deepEqual(await update({ status: "booking" }), { commission_percent: null, payment_method: null });
+    assert.equal(await setPercent(before), null);
   }
 });
 

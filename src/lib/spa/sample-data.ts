@@ -1,6 +1,17 @@
 import { addDays, diffDays, nowIn } from "./dates.ts";
 import { buildVisit } from "./rules.ts";
-import type { Customer, Resource, Settings, Treatment, Visit, VisitStatus } from "./types.ts";
+import type {
+  Customer,
+  Expense,
+  ExpenseCategory,
+  PaymentMethod,
+  Resource,
+  Settings,
+  Therapist,
+  Treatment,
+  Visit,
+  VisitStatus,
+} from "./types.ts";
 
 /** The day the sample was written. Every date moves with today, so the sample never looks old. */
 const SAMPLE_DAY = "2026-12-28";
@@ -60,7 +71,13 @@ const customers: Customer[] = (
 }));
 
 // Owner is the real default. Sari and Dewi are only here to test a jadwal with several therapists.
-const therapists: Resource[] = ["Owner", "Sari", "Dewi"].map((name) => ({ id: name, name, active: true }));
+const COMMISSION: Record<string, number> = { Owner: 0, Sari: 40, Dewi: 30 };
+const therapists: Therapist[] = Object.entries(COMMISSION).map(([name, commission_percent]) => ({
+  id: name,
+  name,
+  active: true,
+  commission_percent,
+}));
 const rooms: Resource[] = ["Ruang 1", "Ruang 2", "Ruang 3"].map((name) => ({ id: name, name, active: true }));
 const ROOM_OF: Record<string, string> = { Sari: "Ruang 1", Dewi: "Ruang 2", Owner: "Ruang 3" };
 
@@ -121,6 +138,17 @@ const rows: Row[] = [
   ["2027-01-08T14:00", "Citra Dewanti", "Acne treatment", "Dewi", "booking"],
 ];
 
+const PAYMENTS: PaymentMethod[] = ["tunai", "qris", "transfer"];
+
+const expenseRows: [date: string, ExpenseCategory, amount: number, notes: string][] = [
+  ["2026-11-02", "sewa", 1_500_000, "Sewa bulan November"],
+  ["2026-11-12", "bahan", 320_000, "Minyak pijat dan masker"],
+  ["2026-12-01", "sewa", 1_500_000, "Sewa bulan Desember"],
+  ["2026-12-08", "bahan", 275_000, "Minyak pijat"],
+  ["2026-12-20", "utilitas", 410_000, "Listrik dan air"],
+  ["2026-12-27", "peralatan", 180_000, "Handuk"],
+];
+
 export function createSampleData(today = nowIn(settings.time_zone).slice(0, 10)) {
   const shift = diffDays(SAMPLE_DAY, today);
   const treatmentByName = new Map(treatments.map((treatment) => [treatment.name, treatment]));
@@ -128,7 +156,7 @@ export function createSampleData(today = nowIn(settings.time_zone).slice(0, 10))
   const visits = rows.map(([start, customer, treatmentName, therapist, status, price, notes = ""], index): Visit => {
     const treatment = treatmentByName.get(treatmentName);
     if (!treatment) throw new Error(`Unknown sample treatment: ${treatmentName}`);
-    return buildVisit(
+    const visit = buildVisit(
       `sample-${index + 1}`,
       {
         customer_id: customer,
@@ -138,11 +166,23 @@ export function createSampleData(today = nowIn(settings.time_zone).slice(0, 10))
         starts_at: `${addDays(start.slice(0, 10), shift)}${start.slice(10)}`,
         status,
         price: price ?? treatment.price,
+        // The last three are left open, to show what is not recorded yet.
+        payment_method: index < 25 ? PAYMENTS[index % 3] : null,
         notes,
       },
       treatment,
     );
+    return status === "hadir" ? { ...visit, commission_percent: COMMISSION[therapist] } : visit;
   });
+  const expenses = expenseRows.map(
+    ([date, category, amount, note], index): Expense => ({
+      id: `expense-${index + 1}`,
+      spent_on: addDays(date, shift),
+      category,
+      amount,
+      notes: note,
+    }),
+  );
 
-  return { settings, treatments, customers, therapists, rooms, visits };
+  return { settings, treatments, customers, therapists, rooms, visits, expenses };
 }

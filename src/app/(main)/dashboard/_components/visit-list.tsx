@@ -106,7 +106,7 @@ export function VisitList({ visits, warnings, showCustomer = false }: VisitListP
               <p className="shrink-0 tabular-nums">{formatRupiah(visit.price)}</p>
             </div>
             <Messages messages={messages} />
-            <div className="flex items-center gap-2">
+            <div className="flex flex-wrap items-center gap-2">
               <StatusSelect visit={visit} customerName={customer} />
               <Button
                 variant="outline"
